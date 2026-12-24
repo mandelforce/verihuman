@@ -477,7 +477,7 @@ function couple(tm,t,bows,looks=[],cam=[.4,.7]){const P=plan(bows,looks),G=gazeA
   return{big,kid,hold:hb,F,xA,sA:tm/ADULT.T,sC:tm/KIDW.T,vA,vC};}
 const VS='attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
 const FS=`precision highp float;
-uniform vec2 res;uniform vec3 R,U,F,P0;uniform float ppm,X0,tm;uniform vec4 A[30],B[30];uniform vec3 face[2],hc[2],bk,bd,bf;uniform float hr[2];uniform vec4 fp[14];uniform vec4 hold;uniform vec3 hu[2];uniform vec3 nb;vec3 Hr,Hu,Hf;
+uniform vec2 res;uniform vec3 R,U,F,P0;uniform float ppm,X0,tm;uniform vec4 A[30],B[30];uniform vec3 face[2],hc[2],bk,bd,bf;uniform float hr[2];uniform vec4 fp[14];uniform vec4 hold;uniform vec3 hu[2];uniform vec3 nb;vec3 Hr,Hu,Hf,Jr,Ju;
 float h1(vec2 p){p=mod(p,64.);vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
 float fb(vec2 p){return vn(p)*.5+vn(p*2.)*.26+vn(p*4.)*.15+vn(p*8.)*.09;}
@@ -486,9 +486,6 @@ float sm(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h
 float box3(vec3 p,vec3 b,float r){vec3 d=abs(p)-b;return length(max(d,0.))+min(max(d.x,max(d.y,d.z)),0.)-r;}
 vec3 bl(vec3 p){vec3 q=p-bk;return vec3(dot(q,bf),dot(q,bd),dot(q,cross(bd,bf)));}
 float bag(vec3 p){vec3 l=bl(p);l.x+=.128;l.x-=l.y*.12;float m=box3(l,vec3(.018,.085,.062),.036);return sm(m,box3(l+vec3(.05,.04,0.),vec3(.004,.03,.04),.022),.02);}
-float man(vec3 p){float d=1e3;for(int i=0;i<15;i++)d=sm(d,cap(p,A[i],B[i]),.045);
- // open coat, moving with the legs
- vec3 a=(A[0].xyz+B[0].xyz)*.5,b=mix(a,(B[3].xyz+B[6].xyz)*.5,.62);d=sm(d,cap(p,vec4(a,.128),vec4(b,.168)),.07);return sm(d,length((p-hold.xyz)*vec3(1.,.8,1.))-.043,.02);}
 /* the child is about six: 1.13 m tall, the head 20 cm from chin to crown. Head space in centimetres: x to the side, y up, z forward */
 vec3 hl(vec3 p){vec3 q=p-hc[1];return vec3(dot(q,Hr),dot(q,Hu),dot(q,Hf))*100.;}
 float el(vec3 q,vec3 c,vec3 r){vec3 a=(q-c)/r;float k=length(a);return k*(k-1.)/max(length(a/r),1e-3);}
@@ -515,12 +512,28 @@ float kid(vec3 p){float far=cap(p,vec4(A[15].xyz*.5+B[15].xyz*.5-vec3(0.,.2,0.),
  d=min(d,cap(p,vec4(nb,.036),vec4(hc[1]-Hu*.055-Hf*.012,.034)));          // neck
  vec3 c=p-nb-vec3(0.,.012,0.);d=sm(d,length(vec2(length(c.xz)-.046,max(abs(c.y-.006)-.012,0.)))-.017,.014); // collar
  return min(d,khead(p));}
+/* the adult: a long coat, plain sleeves that crease at the elbow, hair down to the collar. The face is hardly ever seen, so it is only a rough shape. */
+vec3 ml(vec3 p){vec3 q=p-hc[0];return vec3(dot(q,Jr),dot(q,Ju),dot(q,face[0]))*100.;}
+float mhair(vec3 q){float a=abs(q.x);return max(smoothstep(4.6,5.8,q.y+.05*a*a+.3*q.x),smoothstep(1.4,-.4,q.z-1.6-.9*(a-5.6)*step(a,5.6)))*smoothstep(-11.,-9.,q.y);}
+float mhead(vec3 p){vec3 q=ml(p);float L=length(q);if(L>22.)return(L-15.)*.01;float h=mhair(q);
+ float d=sm(el(q,vec3(0.,2.6,-1.),vec3(7.4,8.2,9.2)),el(q,vec3(0.,-4.6,2.4),vec3(5.1,7.3,5.9)),2.4);d=sm(d,cap(q,vec4(0.,-.6,8.,.7),vec4(0.,-3.6,9.4,1.)),1.);
+ d=sm(d,el(q,vec3(0.,-3.5,-4.8),vec3(6.4,7.,4.6)),2.);return(d-h*(1.2+.7*(vn(vec2(q.x*1.1+4.,q.y*.3+q.z*.4))-.5)))*.0092;}
+float marm(vec3 p,vec4 a,vec4 b,vec4 c){vec3 u=normalize(c.xyz-a.xyz);float d=sm(cap(p,a,b),cap(p,vec4(b.xyz,a.w*.86),vec4(c.xyz,c.w*1.12)),.03),e=dot(p-b.xyz,u);return d-.0035*sin(e*150.+p.z*25.)*exp(-e*e*110.);}
+float marms(vec3 p){return min(marm(p,A[9],B[9],B[10]),marm(p,A[12],B[12],B[13]));}
+float mhand(vec3 p){return min(cap(p,vec4(A[11].xyz,.025),vec4(B[11].xyz,.021)),cap(p,vec4(B[13].xyz,.026),vec4(hold.xyz,.035)));}
+float man(vec3 p){vec3 a=(A[0].xyz+B[0].xyz)*.5;float far=cap(p,vec4(a-vec3(0.,.48,0.),.62),vec4(hc[0],.5));if(far>.14)return far;
+ float d=1e3;for(int i=0;i<9;i++)d=sm(d,cap(p,A[i],B[i]),.045);
+ vec3 b=mix(a,(B[3].xyz+B[6].xyz)*.5,.62);d=sm(d,cap(p,vec4(a,.128),vec4(b,.172)),.07); // the coat moves with the legs
+ if(d<.04)d-=.02*(vn(vec2(p.x*17.+p.z*12.,p.y*2.6))-.5)*smoothstep(a.y+.12,a.y-.2,p.y)*smoothstep(b.y-.26,b.y-.1,p.y);
+ float sh=min(length(p-A[9].xyz),length(p-A[12].xyz));d=sm(d,marms(p),mix(.07,.014,smoothstep(.05,.18,sh)));
+ d=sm(d,cap(p,vec4((A[2].xyz+B[2].xyz)*.5,.075),vec4(hc[0]-Ju*.1-face[0]*.03,.062)),.03); // collar
+ return min(min(d,mhand(p)),mhead(p));}
 float ppl(vec3 p){return min(min(man(p),kid(p)),bag(p));}
 float rb(vec3 p,vec3 b,float r){vec3 d=abs(p)-b+r;return length(max(d,0.))+min(max(d.x,max(d.y,d.z)),0.)-r;}
 float car(vec3 p){vec3 q=p;q.y-=.62;float d=rb(q,vec3(2.1,.34,.88),.2);q=p-vec3(-.25,1.12,0.);q.x+=q.y*sign(q.x)*.55;d=sm(d,rb(q,vec3(1.12,.34,.74),.16),.12);
  vec3 w=vec3(abs(p.x)-1.32,p.y-.33,abs(p.z)-.8);return min(d,max(length(w.xy)-.33,abs(w.z)-.11));}
 float bush(vec3 p,vec3 c,float r){float d=length((p-c)*vec3(1.,1.15,1.))-r;if(d>.5)return d-.2;return d+(vn(p.xz*5.+p.y*3.)-.5)*.42+(vn(p.xy*11.+p.z*7.)-.5)*.2;}
-void main(){Hf=face[1];Hu=normalize(hu[1]-Hf*dot(hu[1],Hf));Hr=cross(Hf,Hu);vec2 uv=(gl_FragCoord.xy-res*.5)/ppm;vec3 o=P0+R*uv.x+U*uv.y-F*26.,d=F;float tg=-o.y/d.y;vec3 g=o+d*tg;float wx=g.x+X0,T;
+void main(){Hf=face[1];Hu=normalize(hu[1]-Hf*dot(hu[1],Hf));Hr=cross(Hf,Hu);Ju=normalize(hu[0]-face[0]*dot(hu[0],face[0]));Jr=cross(face[0],Ju);vec2 uv=(gl_FragCoord.xy-res*.5)/ppm;vec3 o=P0+R*uv.x+U*uv.y-F*26.,d=F;float tg=-o.y/d.y;vec3 g=o+d*tg;float wx=g.x+X0,T;
  // ---- ground ----
  float n=fb(vec2(wx*1.1,g.z*1.1)),fine=vn(vec2(wx*16.,g.z*16.)),n2=fb(vec2(wx*.32+9.,g.z*.32));
  float edge=2.55+(vn(vec2(wx*.8,3.))-.5)*.5+(vn(vec2(wx*3.,7.))-.5)*.2;float road=1.-smoothstep(edge-.1,edge+.12,abs(g.z));
@@ -547,7 +560,7 @@ void main(){Hf=face[1];Hu=normalize(hu[1]-Hf*dot(hu[1],Hf));Hr=cross(Hf,Hu);vec2
  vec3 c0=vec3(0.,.85,0.);vec3 oc=c0-o;float tc=dot(oc,d);float off=length(oc-d*tc);float mn=1.;
  if(off<1.35){float t=tc-1.25;for(int i=0;i<56;i++){vec3 p=o+d*t;float m=ppl(p);mn=min(mn,m);if(m<.004){if(t<best){best=t;mn=0.;vec2 e=vec2(.012,0.);vec3 N=normalize(vec3(ppl(p+e.xyy)-m,ppl(p+e.yxy)-m,ppl(p+e.yyx)-m));float fc=clamp(-dot(N,d),0.,1.);
    float ws=0.,ts=0.,aw=0.,dk=kid(p),dm=man(p),bg=bag(p);bool k=dk<dm;for(int j=0;j<30;j++){if((j<15)==k)continue;float s=exp(-max(cap(p,A[j],B[j]),0.)*70.);ws+=s;ts+=s*tempOf(j);aw+=s*armOf(j);}T=ts/max(ws,1e-4);
-   int hi=k?1:0;vec3 hq=p-(k?hc[1]:hc[0]);float hrr=k?hr[1]:hr[0];vec3 fw=k?face[1]:face[0];float hd=length(hq);if(k&&khead(p)<.005){vec3 q=hl(p);float a=q.x,s=abs(a),b=q.y;
+   if(k&&khead(p)<.005){vec3 q=hl(p);float a=q.x,s=abs(a),b=q.y;
      // warmth of the skin: the forehead, the corners of the eyes and the lips are warm, the eyes, cheeks and above all the nose are cooler
      float f=.72+.045*smoothstep(-1.,3.,b)-.05*exp(-pow((s-3.6)/1.7,2.)-pow((b+4.2)/1.8,2.));
      vec2 e=vec2((s-2.75)/1.25,(b+.9-.1*(s-2.75))/.62);f-=.3*exp(-dot(e,e));f-=.1*exp(-pow((s-2.9)/1.6,2.)-pow((b-.95+.09*(s-2.9)*(s-2.9))/.42,2.));
@@ -562,11 +575,15 @@ void main(){Hf=face[1];Hu=normalize(hu[1]-Hf*dot(hu[1],Hf));Hr=cross(Hf,Hu);vec2
        seam=(1.-abs(sin(h*n*3.1416)))*smoothstep(.0,.16,h)*smoothstep(1.,.86,h);T+=.02+.05*smoothstep(.6,1.,h)*step(n,3.5);}
      else{seam=1.-abs(sin((sl.y+.02)*58.));T-=.13*smoothstep(.03,.004,ar);} // the shadow a sleeve leaves on the coat
      T+=.085*smoothstep(.55,1.,seam);T+=.1*exp(-dot(p-nb,p-nb)*260.);}
-   else if(hd<hrr*1.7&&hq.y>-hrr*1.3){vec3 u=hq/hd;float fcg=dot(u,fw)-.75*max(dot(u,k?hu[1]:hu[0])-.15,0.);float skin=smoothstep(-.12,.42,fcg+.12*(vn(p.xz*70.)-.5));T=mix((k?.5:.6)+.12*vn(p.xy*55.),.8,skin);}
-   else{vec3 pv=k?(A[15].xyz+B[15].xyz)*.5:(A[0].xyz+B[0].xyz)*.5;float hem=k?.17:.3;float coat=smoothstep(pv.y-hem-.02,pv.y-hem+.02,p.y);float fold=vn(vec2(p.x*13.+p.z*7.,p.y*15.))-.5,quilt=vn(vec2(p.x*31.-p.z*13.,p.y*33.))-.5;
-    float ct=(k?.6:.56)+.11*fold+.06*quilt;ct+=.12*exp(-pow((p.y-(k?hc[1].y-hr[1]*1.5:hc[0].y-hr[0]*1.5))*9.,2.));ct-=.07*smoothstep(.05,.0,abs(p.y-pv.y+hem));float am=aw/max(ws,1e-4);ct+=.035*smoothstep(.55,.9,am)-.11*smoothstep(.12,.4,am)*(1.-smoothstep(.5,.78,am));
-    bool skin=ts/max(ws,1e-4)>.9;if(!skin)T=mix(T+fold*.07,ct,coat);}
-   if(length(p-hold.xyz)<.062&&!(k&&khead(p)<.005))T=.84;
+   else if(!k&&mhand(p)<.004)T=.8;
+   else if(!k&&mhead(p)<.005){vec3 q=ml(p);float s=abs(q.x),b=q.y,H=mhair(q);
+     float f=.72-.22*exp(-pow((s-3.1)/1.4,2.)-pow((b+.4)/.75,2.))-.13*exp(-pow(q.x/1.1,2.)-pow((b+3.7)/1.,2.))-.15*exp(-pow(q.x/2.1,2.)-pow((b+7.1)/.45,2.));T=mix(f,.4+.16*vn(vec2(q.x*2.3+3.,q.z*.6+b*.4)),H);}
+   else if(!k&&p.y>min((A[0].y+B[0].y)*.5,1.)-.3){vec3 pv=(A[0].xyz+B[0].xyz)*.5;float ar=marms(p),y=p.y-pv.y,fold=vn(vec2(p.x*13.+p.z*7.,p.y*11.))-.5,wool=vn(vec2(p.x*47.-p.z*31.,p.y*47.))-.5;T=.55+.1*fold+.04*wool;
+     if(ar<.006){float e=min(length(p-B[9].xyz),length(p-B[12].xyz));T+=.02+.06*exp(-e*e*220.)+.05*smoothstep(.075,.03,min(length(p-B[10].xyz),length(p-B[13].xyz)));}
+     else{T-=.13*smoothstep(.035,.004,ar)*smoothstep(.1,.26,min(length(p-A[9].xyz),length(p-A[12].xyz)));T-=.07*exp(-pow((y-.1)*45.,2.));T+=.05*smoothstep(-.2,-.29,y);} // the shadow of the sleeve, the belt, the warmer hem
+     vec3 nk=p-hc[0]+Ju*.13;T+=.09*exp(-dot(nk,nk)*130.);}
+   else{float cr=vn(vec2(p.x*21.+p.z*13.,p.y*17.))-.5;T+=.09*cr*smoothstep(.05,.25,p.y);} // trousers and shoes
+   if(length(p-hold.xyz)<.056&&!(k&&khead(p)<.005))T=.9; // the two hands
    if(k){vec3 sl=bl(p);T-=.14*(1.-smoothstep(.012,.024,abs(abs(sl.z)-.058)))*step(-.02,sl.y)*step(sl.y,.17)*step(hr[1]*1.3,length(p-hc[1]));}
    if(bg<.012&&bg<=dk+.004){vec3 sl=bl(p);T=.43+.05*vn(p.xy*26.)+.05*N.y-.09*(1.-smoothstep(.004,.012,abs(sl.y+.005)))-.06*(1.-smoothstep(.003,.01,abs(abs(sl.z)-.062)));}
    T*=.7+.34*pow(fc,.6);T+=.012;}break;}t+=m*.92;if(t>tc+1.4)break;}
