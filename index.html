@@ -555,17 +555,20 @@ float man(vec3 p){vec3 a=(A[0].xyz+B[0].xyz)*.5;float far=cap(p,vec4(a-vec3(0.,.
  return min(min(d,mhand(p)),mhead(p));}
 float ppl(vec3 p){return min(min(man(p),kid(p)),bag(p));}
 float rb(vec3 p,vec3 b,float r){vec3 d=abs(p)-b+r;return length(max(d,0.))+min(max(d.x,max(d.y,d.z)),0.)-r;}
-/* a parked hatchback, 4.1 m long. x to the front, y up, z to the side. The cabin is cut out of planes, like the real thing: windscreen, tailgate, sides, roof */
+/* a parked Lada 2107, 1982 to 2012. x to the front, y up, z to the side, x=0 halfway between the axles.
+   Its dimensions follow the parameter table of github.com/imeshera/alexandria-lada-taxi (Ibrahim Eshera, MIT licence) */
 float sx(float a,float b,float k){return -sm(-a,-b,k);}
-vec4 cabin(vec3 p){float z=abs(p.z);return vec4(dot(p.xy-vec2(1.02,.9),vec2(.545,.838)),dot(p.xy-vec2(-1.93,.92),vec2(-.83,.558)),dot(vec2(p.y-.9,z-.79+.035*p.x*p.x*.3),vec2(.34,.94)),p.y-1.455+.035*(p.x+.4)*(p.x+.4)+.05*z*z);}
-float carB(vec3 p){float z=abs(p.z),ax=abs(p.x);float d=z-.865+.012*p.x*p.x+.1*smoothstep(1.45,2.1,ax)+.05*smoothstep(.62,.95,p.y);
- d=sx(d,p.x-2.03+.16*z*z+.25*max(p.y-.55,0.),.2);d=sx(d,-p.x-2.02+.1*z*z+.12*max(p.y-.6,0.),.16);
- d=sx(d,dot(p.xy-vec2(1.,.925),vec2(.13,.99))+.04*z*z,.1);d=max(d,.2-p.y);
- float w=length(vec2(ax-1.27,p.y-.31));return sx(d,min(.355-w,1.)*step(.5,z)-step(z,.5),.02);}
-float carC(vec3 p){vec4 c=cabin(p);return max(sx(sx(sx(c.x,c.y,.1),c.z,.12),c.w,.12),.75-p.y);}
-float car(vec3 p){float B=length(max(abs(p-vec3(0.,.7,0.))-vec3(2.1,.8,1.05),0.));if(B>.4)return B;float z=abs(p.z),w=length(vec2(abs(p.x)-1.27,p.y-.31));
- float d=min(sm(carB(p),carC(p),.05),max(w-.31,abs(z-.74)-.095)+.02*smoothstep(.2,.17,w));
- vec3 m=p-vec3(.78,1.,0.);m.z=z-.93;return min(d,(length(m/vec3(.07,.075,.11))-1.)*.07);}
+vec4 cabin(vec3 p){float z=abs(p.z),zz=z*z;return vec4(dot(vec2(p.x+.3*zz-.876,p.y-.985),vec2(.719,.695)),dot(vec2(p.x-.17*zz+1.462,p.y-.95),vec2(-.85,.527)),dot(vec2(p.y-.947,z-.735),vec2(.207,.978)),p.y-1.446+.06*zz+.02*(p.x+.35)*(p.x+.35));}
+float carB(vec3 p){float z=abs(p.z),ax=abs(p.x);float d=z-.808+.045*max(p.y-.78,0.)+.06*max(.47-p.y,0.)+.012*smoothstep(1.3,1.8,ax);
+ d=sx(d,p.x-1.816+.03*z*z,.05);d=sx(d,-p.x-2.224+.04*z*z-.12*(p.y-.79),.05);
+ d=sx(d,dot(p.xy-vec2(.876,.985),vec2(.163,.987))+.035*z*z-.013*smoothstep(.34,.28,z),.035);d=sx(d,dot(p.xy-vec2(-1.462,.952),vec2(-.203,.979))+.03*z*z,.035);d=max(sx(d,p.y-.947-.05*smoothstep(.6,.86,p.x),.02),.3-p.y);
+ float w=length(vec2(ax-1.212,p.y-.3));return max(d,min(.335-w,z-.5));}
+float carC(vec3 p){vec4 c=cabin(p);return max(sx(sx(sx(c.x,c.y,.03),c.z,.045),c.w,.05),.8-p.y);}
+float rack(vec3 p){vec3 q=p-vec3(-.42,1.55,0.);float c=(fract(q.x/.24)-.5)*.24,o=max(abs(q.x)-.6,abs(q.z)-.54);float d=length(vec2(q.y,o));d=min(d,max(length(vec2(q.y+.02,c)),o));return min(d,max(length(vec2(abs(q.x)-.48,abs(q.z)-.56)),abs(q.y+.06)-.07))-.008;}
+float car(vec3 p){float B=length(max(abs(p-vec3(-.2,.8,0.))-vec3(2.12,.8,.98),0.));if(B>.4)return B;float z=abs(p.z),w=length(vec2(abs(p.x)-1.212,p.y-.287));
+ float d=min(min(carB(p),carC(p)),max(w-.287,abs(z-.68)-.085)+.02*smoothstep(.18,.15,w));
+ d=min(d,rb(vec3(abs(p.x+.197)-2.02,p.y-.47,p.z),vec3(.055,.06,.8),.02));d=min(d,rb(vec3(abs(p.x+.197)-1.93,p.y-.47,z-.8),vec3(.13,.05,.022),.015)); // bumpers, wrapped round the corners
+ d=min(d,rb(vec3(p.x-.6,p.y-1.02,z-.87),vec3(.035,.06,.09),.02));return min(d,rack(p));}
 /* a cat by the kerb. It turns its head after them */
 float cat(vec3 p){float L=length(p-vec3(0.,.16,0.));if(L>.5)return L-.36;float a=clamp(-CX*.8,-1.1,1.1);
  float d=sm(cap(p,vec4(.0,.09,0.,.082),vec4(.02,.2,.035,.055)),cap(p,vec4(-.02,.07,-.05,.075),vec4(.02,.07,.05,.06)),.05);
@@ -592,7 +595,7 @@ void main(){Hf=face[1];Hu=normalize(hu[1]-Hf*dot(hu[1],Hf));Hr=cross(Hf,Hu);CX=1
   slab=mix(.43+.04*fine-.08*smoothstep(.49,.498,abs(fract(wx/.9)-.5)),slab,smoothstep(2.66,2.69,g.z));T=mix(T,slab,walk);T-=.09*exp(-pow((g.z-2.49)*22.,2.));}
  T+=.05*smoothstep(.86,.95,vn(vec2(wx*5.,g.z*5.+11.)))*(1.-road)*(1.-walk);
  for(int i=0;i<14;i++){vec2 q=g.xz-fp[i].xy;q.x/=fp[i].w;q.y/=fp[i].w*.42;T+=fp[i].z*exp(-dot(q,q)*1.6);}
- {vec2 c=vec2(wx-21.35,g.z-1.6);float dd=length(max(abs(c)-vec2(1.8,.62),0.));T-=.17*smoothstep(.36,.05,dd);T+=.17*exp(-pow((c.x-1.4)*1.5,2.)-pow(c.y*1.25,2.))+.05*exp(-pow((c.x-1.3)*1.2,2.)-pow((c.y+.95)*3.,2.));} // under the car
+ {vec2 c=vec2(wx-21.35,g.z-2.78);float dd=length(max(abs(c+vec2(.2,0.))-vec2(1.8,.58),0.));T-=.17*smoothstep(.34,.05,dd);T+=.13*exp(-pow((c.x-1.25)*1.5,2.)-pow(c.y*1.25,2.))+.12*exp(-pow((c.x+2.3)*3.,2.)-pow((c.y+.4)*4.,2.));} // under the car, and where the exhaust was
  // ---- wall, analytic ----
  float tw=(3.7-o.z)/d.z;vec3 w=o+d*tw;float hit=1e4;if(d.z>0.&&w.y<.95&&w.y>0.&&tw<tg){hit=tw;float b=mod((w.x+X0),.62);T=.31+.06*fb(vec2((w.x+X0)*2.,w.y*4.))-.03*smoothstep(.03,.0,min(b,.62-b))-.03*smoothstep(.02,.0,abs(mod(w.y,.31)-.02))+.04*w.y;}
  float tp=(.95-o.y)/d.y;vec3 q=o+d*tp;if(q.z>3.7&&q.z<3.98&&tp<min(hit,tg)){hit=tp;T=.24+.05*vn(vec2((q.x+X0)*4.,q.z*9.));}
@@ -600,23 +603,31 @@ void main(){Hf=face[1];Hu=normalize(hu[1]-Hf*dot(hu[1],Hf));Hr=cross(Hf,Hu);CX=1
  // ---- scenery: parked car, bushes ----
  // the first stretch has the car and the cat. After that the street goes on without them, and nothing comes round twice
  float gx=o.x+d.x*tg+X0-5.,pid=floor(gx/32.),cx=mod(gx,32.)-16.,h=h1(vec2(pid+3.,5.))*7.-3.5;vec3 gc=vec3(cx-(g.x),0.,0.);bool one=pid==0.;if(one)h=0.;
- {float t=tg-3.4;for(int i=0;i<38;i++){vec3 p=o+d*t;p.x+=gc.x;vec3 c=p-vec3(0.35,0.,1.6);float a=one?car(c):1e3;float b=bush(p,vec3(7.6-h,.35,5.3),1.25);b=min(b,bush(p,vec3(-9.3+h,.3,5.1),1.05));b=min(b,bush(p,vec3(-11.2,.2,5.6+h*.1),.8));b=min(b,bush(p,vec3(5.4+h,.1,-4.1),.72));b=min(b,bush(p,vec3(-6.6-h,.1,-4.4),.9));float ct=one?cat(p-vec3(-3.8,0.,-1.75)):1e3,m=min(min(a,b),ct);if(m<.012){if(t<best){best=t;vec2 e=vec2(.015,0.);
+ {float t=tg-3.4;for(int i=0;i<38;i++){vec3 p=o+d*t;p.x+=gc.x;vec3 c=p-vec3(0.35,0.,2.78);float a=one?car(c):1e3;float b=bush(p,vec3(7.6-h,.35,5.3),1.25);b=min(b,bush(p,vec3(-9.3+h,.3,5.1),1.05));b=min(b,bush(p,vec3(-11.2,.2,5.6+h*.1),.8));b=min(b,bush(p,vec3(5.4+h,.1,-4.1),.72));b=min(b,bush(p,vec3(-6.6-h,.1,-4.4),.9));float ct=one?cat(p-vec3(-3.8,0.,-1.75)):1e3,m=min(min(a,b),ct);if(m<.012){if(t<best){best=t;vec2 e=vec2(.015,0.);
    if(ct<=min(a,b)){vec3 c=p-vec3(-3.8,0.,-1.75);T=.6+.1*vn(c.xy*60.)+.16*smoothstep(.27,.3,c.y)*smoothstep(.36,.32,c.y)+.06*smoothstep(.12,.02,abs(c.y-.1));}
-   else if(a<b){float c0=car(c);vec3 N=normalize(vec3(car(c+e.xyy)-c0,car(c+e.yxy)-c0,car(c+e.yyx)-c0));float z=abs(c.z),w=length(vec2(abs(c.x)-1.27,c.y-.31));vec4 C=cabin(c);
+   else if(a<b){float c0=car(c);vec3 N=normalize(vec3(car(c+e.xyy)-c0,car(c+e.yxy)-c0,car(c+e.yyx)-c0));float z=abs(c.z),w=length(vec2(abs(c.x)-1.212,c.y-.287));vec4 C=cabin(c);
      // sheet metal shows what it faces: the cold sky on top, the warmer street at the sides
-     T=mix(.41,.335,smoothstep(-.1,.75,N.y))+.02*(vn(c.xz*2.5)-.5)+.015*(vn(c.xy*9.)-.5);
+     T=mix(.43,.325,smoothstep(-.1,.75,N.y))+.02*(vn(c.xz*2.5)-.5)+.015*(vn(c.xy*9.)-.5);
      float seam=0.;
-     if(c.y>.86&&carC(c)<carB(c)){float side=max(C.x,max(C.y,C.w)),lo=smoothstep(.9,.93,c.y);
-       if(C.w>max(C.x,max(C.y,C.z))-.012){T-=.015;T+=.05*smoothstep(-.05,-.015,max(C.x,max(C.y,C.z)));}                                   // roof
-       else if(C.z>max(C.x,C.y)){float pil=min(abs(c.x+.33)-.04,abs(c.x+1.33)-.055);float gl=smoothstep(-.035,-.055,side)*smoothstep(.0,.015,pil)*lo;T=mix(T+.05,.185+.05*smoothstep(1.25,.95,c.y),gl);} // side windows
-       else{float gl=smoothstep(-.05,-.075,max(C.z,C.w))*lo;T=mix(T+.03,.15+.04*smoothstep(1.4,.95,c.y),gl);}}   // windscreen, rear window
-     else if(w<.315&&z>.6){T=w<.195?.4+.13*smoothstep(.12,.03,w)*step(0.,c.x)+.05*step(.5,fract(atan(c.y-.31,abs(c.x)-1.27)*.796)):.33+.03*fine;}  // tyre, rim, a warm hub
-     else{float bon=smoothstep(.98,1.12,c.x)*smoothstep(2.05,1.8,c.x)*smoothstep(.62,.78,c.y);
-       T+=.27*bon*exp(-pow((c.x-1.42)*1.9,2.)-pow((c.z-.12)*1.7,2.))*(.8+.4*vn(c.xz*5.));T+=.13*exp(-pow((c.x-1.27)*3.,2.)-pow((c.y-.68)*6.,2.))*step(.6,z);
-       seam=max(seam,smoothstep(.016,.006,abs(z-.67-.05*(1.6-c.x)))*bon);seam=max(seam,smoothstep(.016,.006,abs(c.x-1.02))*step(c.y,1.)*step(.8,c.y));
-       if(z>.7){float dr=min(abs(c.x-.88),min(abs(c.x+.33),abs(c.x+1.2+.25*(c.y-.5))));seam=max(seam,smoothstep(.016,.006,dr)*step(.3,c.y));T+=.018*smoothstep(.02,.0,abs(c.y-.72));if(min(abs(c.x+.18),abs(c.x+1.05))<.08&&abs(c.y-.8)<.014)T-=.05;}
-       if(c.x>1.75&&abs(z-.6)<.17&&abs(c.y-.68)<.06)T-=.09;if(c.x>1.95&&z<.4&&abs(c.y-.5)<.09)T+=.12;if(c.x<-1.85&&abs(z-.68)<.09&&abs(c.y-.8)<.12)T-=.07;if(c.x<-1.9&&z<.26&&abs(c.y-.6)<.055)T+=.05;}
-     T-=.085*seam;T-=.12*smoothstep(.34,.2,c.y)*step(.315,w);T*=.86+.16*abs(dot(N,d));}
+     if(rack(c)<.014)T=.19;
+     else if(abs(c.x+.197)>1.79&&abs(c.y-.47)<.075&&carB(c)>.008)T=N.y>.6?.25:.33;            // chrome
+     else if(c.y>.955&&z>.775&&abs(c.x-.6)<.06)T=.2;                                                            // mirrors
+     else if(c.y>.93&&carC(c)<carB(c)){float side=max(C.x,max(C.y,C.w));
+       if(C.w>max(C.x,max(C.y,C.z))-.012){T-=.01;T+=.06*smoothstep(-.035,-.01,C.z);T-=.05*smoothstep(.012,.0,abs(C.z+.045));}  // roof and its gutters
+       else if(C.z>max(C.x,C.y)){float pil=min(abs(c.x+.244)-.042,abs(c.x+.92)-.012);float gl=smoothstep(-.03,-.045,side)*smoothstep(-.005,.008,pil)*smoothstep(.95,.965,c.y)*smoothstep(-1.13,-1.11,c.x-.4*(c.y-.95));T=mix(T+.02,.175+.06*smoothstep(1.25,.95,c.y),gl);} // side windows
+       else{float gl=smoothstep(-.035,-.055,max(C.z,C.w))*smoothstep(.985,1.,c.y);T=mix(T+.02,.15+.05*smoothstep(1.4,.98,c.y),gl);}}   // windscreen, rear window
+     else if(w<.29&&z>.56){T=w<.17?.42+.1*smoothstep(.08,.03,w)-.07*smoothstep(.012,.0,abs(w-.135)):.31+.03*fine;}  // tyre, steel rim, hub cap
+     else{float bon=step(.87,c.x)*step(.75,c.y),bt=step(c.x,-1.47)*step(.76,c.y);
+       T+=.25*bon*exp(-pow((c.x-1.25)*2.1,2.)-pow(c.z*1.9,2.))*(.8+.4*vn(c.xz*5.));T+=.09*exp(-pow((c.x-1.212)*3.,2.)-pow((c.y-.68)*6.,2.))*step(.6,z);
+       seam=max(smoothstep(.016,.006,abs(z-.64))*max(bon,bt),smoothstep(.016,.006,min(abs(c.x-.885),abs(c.x+1.49)))*step(.9,c.y)*step(z,.65));
+       T+=.03*bon*smoothstep(.02,.0,abs(z-.31));
+       if(z>.7){float back=c.y>.55?-1.1+.24*smoothstep(.62,.5,c.y):-.86;float dr=min(abs(c.x-.66),min(abs(c.x+.244),abs(c.x-back)));seam=max(seam,smoothstep(.016,.006,dr)*step(.33,c.y)*step(c.y,.94));
+        T+=.035*smoothstep(.025,.0,abs(c.y-.785));T-=.07*smoothstep(.018,.008,abs(c.y-.47))*step(.36,w);if(min(abs(c.x+.1),abs(c.x+.84))<.075&&abs(c.y-.84)<.014)T-=.1;}
+       if(c.x>1.76&&abs(c.y-.68)<.09){if(z<.3)T=.36+.12*step(.5,fract(c.y*22.));else if(z<.72)T=.2;}   // grille, square headlamps
+       if(c.x<-2.17){if(abs(z-.56)<.17&&abs(c.y-.67)<.085)T=.24+.05*step(.5,fract(z*11.));else if(z<.24&&abs(c.y-.66)<.06)T+=.07;}}  // tail lamps, plate
+     T-=.05*seam;T-=.1*smoothstep(.36,.26,c.y)*step(.29,w);T*=.86+.16*abs(dot(N,d));
+     // years of dust: everything drifts towards the same dull temperature, in patches
+     float du=fb(c.xz*1.7+c.y*2.3);T=mix(T,.325,.42+.25*(du-.5))+.07*(du-.5)+.03*(vn(c.xz*13.+c.y*9.)-.5);}
    else{T=.17+.16*vn(p.xz*9.+p.y*4.)+.1*vn(p.xz*21.);}}break;}t+=max(m*.85,.012);if(t>best)break;}}
  // ---- the two people ----
  vec3 c0=vec3(0.,.85,0.);vec3 oc=c0-o;float tc=dot(oc,d);float off=length(oc-d*tc);float mn=1.;
