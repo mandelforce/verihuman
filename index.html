@@ -371,9 +371,10 @@ function buddy(x,X,Y,h,ph,c,w,hand,bag){const R=h*.27,by=-h*.6-Math.abs(Math.sin
 
 /* one frame. v: {u, z, t, ph, skin, walk, bow, dir, h}. Returns where the pair is on screen. */
 const bodies=canvas(600,500),SEN=canvas(300,250),sx2=SEN.getContext('2d');let grainC=null;
-function thermal(x,v){const{u,z,t,skin,h}=v,walk=1,[px,py]=path(u),close=z>2,ph=close?v.ph/ADULT.T*Math.PI:v.ph,
+const ZOOM=[1.25,1.55]; // when the child looks up, the drone comes closer, and backs off again
+function thermal(x,v){const near=(v.looks||[]).reduce((m,l)=>Math.max(m,(ZOOM[l[2]]-1)*mj((v.ph-l[0]-.5)/2.4)*(1-mj((v.ph-l[0]-l[1]-.2)/3.2))),0)+1,{u,t,skin}=v,z=v.z*near,h=v.h*near,walk=1,[px,py]=path(u),close=z>2,ph=close?v.ph/ADULT.T*Math.PI:v.ph,
   // while the child looks up, the drone holds still
-  still=(v.looks||[]).reduce((m,l)=>Math.max(m,mj((v.ph-l[0]+1.9)/3)*(1-mj((v.ph-l[0]-l[1])/4))),0)*.8,cx=close?px+(1-still)*(Math.sin(t*.55)*74+Math.sin(t*1.7)*9)/z:430+(px-430)*.35,cy=close?py+((1-still)*(Math.cos(t*.47)*40+Math.sin(t*1.3)*7)+still*16)/z:430+(py-430)*.35;
+  still=(v.looks||[]).reduce((m,l)=>Math.max(m,mj((v.ph-l[0]+1.9)/3)*(1-mj((v.ph-l[0]-l[1])/4))),0)*.8,cx=close?px+(1-still)*(Math.sin(t*.55)*74+Math.sin(t*1.7)*9)/z:430+(px-430)*.35,cy=close?py+((1-still)*(Math.cos(t*.47)*40+Math.sin(t*1.3)*7)+still*16+(near-1)*46)/z:430+(py-430)*.35;
   const X=(px-cx)*z+W/2,Y=(py-cy)*z+HH/2,feet=Y+h*.5;
   const flat=()=>{const s=sx2,k=300/W;s.setTransform(k,0,0,k,0,0);s.imageSmoothingEnabled=true;s.fillStyle='#333';s.fillRect(0,0,W,HH);
     s.save();s.translate(W/2,HH/2);s.rotate(Math.sin(t*.31)*.02);s.translate(-W/2,-HH/2);s.drawImage(ground(),(0-cx)*z+W/2,(0-cy)*z+HH/2,900*z,760*z);
@@ -452,7 +453,7 @@ function figure(P0,o){const H=P0.H,B=o.bow||0,c=H<1.4,k=H/1.7,f=c?1.06*k:k,S=[],
     const u=nrm(V([0,1,0],face,-face[1])),rt=cross(face,u);hu=nrm(V(V([0,1,0],V(u,[0,1,0],-1),G.on),rt,Math.sin(G.roll)));hp=V(V(hp,[Math.cos(Y),0,-Math.sin(Y)],-hr*.34*Math.max(0,Math.sin(Q))*G.on),[0,1,0],-hr*.1*Math.max(0,Math.sin(Q))*G.on);}
   S.push([V(V(hp,hu,-hr*.42),face,hr*.12),V(V(hp,hu,hr*.34),face,-hr*.12),hr*.76,hr*1.02],[P(up(neck-.03*H,0)),V(hp,[0,-hr*.4,0]),.052*f,.05*f]);
   const c0=P(up(.06*H,0)),c1=P(up(chest+.01*H,0));
-  return{S,face,hu,gaze:G?G.on:0,head:hp,r:hr,sho,arm:l1+l2,back:P(up(chest*.66,0)),bdir:nrm(V(c1,c0,-1)),fwd:ry([1,0,0],yaw+tw),knees};}
+  return{S,face,hu,nb:P(up(chest+.045*H,0)),head:hp,r:hr,sho,arm:l1+l2,back:P(up(chest*.66,0)),bdir:nrm(V(c1,c0,-1)),fwd:ry([1,0,0],yaw+tw),knees};}
 
 /* The child looks up. looks: [walking time, how long it stands still, which look].
    0: something was there. It looks for it in the wrong place, finds it, and lets it go. 1: this time it knows where to look.
@@ -476,7 +477,7 @@ function couple(tm,t,bows,looks=[],cam=[.4,.7]){const P=plan(bows,looks),G=gazeA
   return{big,kid,hold:hb,F,xA,sA:tm/ADULT.T,sC:tm/KIDW.T,vA,vC};}
 const VS='attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
 const FS=`precision highp float;
-uniform vec2 res;uniform vec3 R,U,F,P0;uniform float ppm,X0,tm;uniform vec4 A[30],B[30];uniform vec3 face[2],hc[2],bk,bd,bf;uniform float hr[2];uniform vec4 fp[14];uniform vec4 hold;uniform vec3 hu[2];uniform float fk;
+uniform vec2 res;uniform vec3 R,U,F,P0;uniform float ppm,X0,tm;uniform vec4 A[30],B[30];uniform vec3 face[2],hc[2],bk,bd,bf;uniform float hr[2];uniform vec4 fp[14];uniform vec4 hold;uniform vec3 hu[2];uniform vec3 nb;vec3 Hr,Hu,Hf;
 float h1(vec2 p){p=mod(p,64.);vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
 float fb(vec2 p){return vn(p)*.5+vn(p*2.)*.26+vn(p*4.)*.15+vn(p*8.)*.09;}
@@ -488,14 +489,38 @@ float bag(vec3 p){vec3 l=bl(p);l.x+=.128;l.x-=l.y*.12;float m=box3(l,vec3(.018,.
 float man(vec3 p){float d=1e3;for(int i=0;i<15;i++)d=sm(d,cap(p,A[i],B[i]),.045);
  // open coat, moving with the legs
  vec3 a=(A[0].xyz+B[0].xyz)*.5,b=mix(a,(B[3].xyz+B[6].xyz)*.5,.62);d=sm(d,cap(p,vec4(a,.128),vec4(b,.168)),.07);return sm(d,length((p-hold.xyz)*vec3(1.,.8,1.))-.043,.02);}
-float kid(vec3 p){vec3 sl=bl(p);float d=1e3;for(int i=15;i<30;i++)d=sm(d,cap(p,A[i],B[i]),.034);
- vec3 a=(A[15].xyz+B[15].xyz)*.5,b=mix(a,(B[18].xyz+B[21].xyz)*.5,.62);d=sm(d,cap(p,vec4(a,.098),vec4(b,.128)),.05);d-=.007*(1.-smoothstep(.01,.022,abs(abs(sl.z)-.058)))*step(-.02,sl.y)*step(sl.y,.17);return d;}
+/* the child is about six: 1.13 m tall, the head 20 cm from chin to crown. Head space in centimetres: x to the side, y up, z forward */
+vec3 hl(vec3 p){vec3 q=p-hc[1];return vec3(dot(q,Hr),dot(q,Hu),dot(q,Hf))*100.;}
+float el(vec3 q,vec3 c,vec3 r){vec3 a=(q-c)/r;float k=length(a);return k*(k-1.)/max(length(a/r),1e-3);}
+float hairy(vec3 q){float a=abs(q.x),n=vn(vec2(q.x*1.1+20.,q.z*.3+9.))-.5,front=smoothstep(3.9,4.9,q.y+.07*a*a+2.2*n+.16*q.x),side=smoothstep(1.3,-.5,q.z-1.5-1.1*(a-5.)*step(a,5.)-.06*q.y-1.2*n);return max(front,side)*smoothstep(-6.8,-5.2,q.y-.25*q.z);}
+float khead(vec3 p){vec3 q=hl(p);float L=length(q);if(L>19.)return(L-12.5)*.01;float sx=q.x;q.x=abs(q.x);
+ float d=el(q,vec3(0.,2.1,-.9),vec3(6.6,7.4,8.4));                       // skull
+ d=sm(d,el(q,vec3(0.,-3.7,2.5),vec3(4.5,6.4,5.3)),2.2);                   // face, narrower than the skull
+ d=sm(d,length(q-vec3(0.,-8.5,5.3))-1.5,2.2);                             // chin
+ d=sm(d,length(q-vec3(2.7,-3.5,5.1))-2.,1.5);                             // cheeks
+ d=sm(d,el(q,vec3(0.,1.3,6.2),vec3(4.1,1.1,1.5)),1.4);                   // brow
+ d=sm(d,cap(q,vec4(0.,-.8,7.1,.55),vec4(0.,-3.2,8.3,.85)),.9);           // nose
+ d=sm(d,el(q,vec3(6.5,-1.4,-.4),vec3(.8,2.5,1.5)),.5);                   // ears
+ float h=hairy(vec3(sx,q.yz));d-=h*(1.35+.6*(vn(vec2(sx*1.3+7.,q.y*.35+q.z*.5))-.5));return d*.0092;}
+/* a sleeve of a padded jacket: sewn across, full between the seams */
+float slv(vec3 p,vec4 a,vec4 b,float n){vec3 d=b.xyz-a.xyz,q=p-a.xyz;float h=clamp(dot(q,d)/dot(d,d),0.,1.);return length(q-d*h)-mix(a.w,b.w,h)-.0055*(abs(sin(h*n*3.1416))-.6);}
+float arms(vec3 p){float d=sm(slv(p,A[24],B[24],4.),slv(p,A[25],B[25],3.),.012);d=min(d,sm(slv(p,A[27],B[27],4.),slv(p,A[28],B[28],3.),.012));
+ vec3 v=B[25].xyz-A[25].xyz;return min(d,cap(p,vec4(B[25].xyz-v*.1,.036),vec4(B[25].xyz+v*.03,.031)));}
+float hand(vec3 p){vec3 v=normalize(B[26].xyz-A[26].xyz),w=normalize(cross(v,vec3(.3,.2,1.)));return sm(cap(p,vec4(A[26].xyz,.02),vec4(B[26].xyz+v*.012,.0155)),cap(p,vec4(A[26].xyz+v*.012,.009),vec4(A[26].xyz+v*.042+w*.026,.0075)),.012);}
+float kid(vec3 p){float far=cap(p,vec4(A[15].xyz*.5+B[15].xyz*.5-vec3(0.,.2,0.),.5),vec4(hc[1],.24));if(far>.12)return far;vec3 sl=bl(p);float d=1e3;for(int i=15;i<24;i++)d=sm(d,cap(p,A[i],B[i]),.034);
+ vec3 a=(A[15].xyz+B[15].xyz)*.5,b=mix(a,(B[18].xyz+B[21].xyz)*.5,.62);d=sm(d,cap(p,vec4(a,.098),vec4(b,.128)),.05);
+ d-=.004*(abs(sin((sl.y+.02)*58.))-.6)*step(-.2,sl.y)*step(sl.y,.16);
+ d-=.007*(1.-smoothstep(.01,.022,abs(abs(sl.z)-.058)))*step(-.02,sl.y)*step(sl.y,.17);
+ {float sh=min(length(p-A[24].xyz),length(p-A[27].xyz));d=sm(d,arms(p),mix(.05,.012,smoothstep(.04,.13,sh)));}d=min(d,hand(p));
+ d=min(d,cap(p,vec4(nb,.036),vec4(hc[1]-Hu*.055-Hf*.012,.034)));          // neck
+ vec3 c=p-nb-vec3(0.,.012,0.);d=sm(d,length(vec2(length(c.xz)-.046,max(abs(c.y-.006)-.012,0.)))-.017,.014); // collar
+ return min(d,khead(p));}
 float ppl(vec3 p){return min(min(man(p),kid(p)),bag(p));}
 float rb(vec3 p,vec3 b,float r){vec3 d=abs(p)-b+r;return length(max(d,0.))+min(max(d.x,max(d.y,d.z)),0.)-r;}
 float car(vec3 p){vec3 q=p;q.y-=.62;float d=rb(q,vec3(2.1,.34,.88),.2);q=p-vec3(-.25,1.12,0.);q.x+=q.y*sign(q.x)*.55;d=sm(d,rb(q,vec3(1.12,.34,.74),.16),.12);
  vec3 w=vec3(abs(p.x)-1.32,p.y-.33,abs(p.z)-.8);return min(d,max(length(w.xy)-.33,abs(w.z)-.11));}
 float bush(vec3 p,vec3 c,float r){float d=length((p-c)*vec3(1.,1.15,1.))-r;if(d>.5)return d-.2;return d+(vn(p.xz*5.+p.y*3.)-.5)*.42+(vn(p.xy*11.+p.z*7.)-.5)*.2;}
-void main(){vec2 uv=(gl_FragCoord.xy-res*.5)/ppm;vec3 o=P0+R*uv.x+U*uv.y-F*26.,d=F;float tg=-o.y/d.y;vec3 g=o+d*tg;float wx=g.x+X0,T;
+void main(){Hf=face[1];Hu=normalize(hu[1]-Hf*dot(hu[1],Hf));Hr=cross(Hf,Hu);vec2 uv=(gl_FragCoord.xy-res*.5)/ppm;vec3 o=P0+R*uv.x+U*uv.y-F*26.,d=F;float tg=-o.y/d.y;vec3 g=o+d*tg;float wx=g.x+X0,T;
  // ---- ground ----
  float n=fb(vec2(wx*1.1,g.z*1.1)),fine=vn(vec2(wx*16.,g.z*16.)),n2=fb(vec2(wx*.32+9.,g.z*.32));
  float edge=2.55+(vn(vec2(wx*.8,3.))-.5)*.5+(vn(vec2(wx*3.,7.))-.5)*.2;float road=1.-smoothstep(edge-.1,edge+.12,abs(g.z));
@@ -522,20 +547,26 @@ void main(){vec2 uv=(gl_FragCoord.xy-res*.5)/ppm;vec3 o=P0+R*uv.x+U*uv.y-F*26.,d
  vec3 c0=vec3(0.,.85,0.);vec3 oc=c0-o;float tc=dot(oc,d);float off=length(oc-d*tc);float mn=1.;
  if(off<1.35){float t=tc-1.25;for(int i=0;i<56;i++){vec3 p=o+d*t;float m=ppl(p);mn=min(mn,m);if(m<.004){if(t<best){best=t;mn=0.;vec2 e=vec2(.012,0.);vec3 N=normalize(vec3(ppl(p+e.xyy)-m,ppl(p+e.yxy)-m,ppl(p+e.yyx)-m));float fc=clamp(-dot(N,d),0.,1.);
    float ws=0.,ts=0.,aw=0.,dk=kid(p),dm=man(p),bg=bag(p);bool k=dk<dm;for(int j=0;j<30;j++){if((j<15)==k)continue;float s=exp(-max(cap(p,A[j],B[j]),0.)*70.);ws+=s;ts+=s*tempOf(j);aw+=s*armOf(j);}T=ts/max(ws,1e-4);
-   int hi=k?1:0;vec3 hq=p-(k?hc[1]:hc[0]);float hrr=k?hr[1]:hr[0];vec3 fw=k?face[1]:face[0];float hd=length(hq);if(hd<hrr*1.7&&hq.y>-hrr*1.3){vec3 u=hq/hd;float fcg=dot(u,fw)-.75*max(dot(u,k?hu[1]:hu[0])-.15,0.);float skin=smoothstep(-.12,.42,fcg+.12*(vn(p.xz*70.)-.5));float warm=1.;
-    // the child's face, as warmth: hair and fringe are cool, the forehead is warm, the eyes, the tip of the nose and the mouth are cooler
-    if(k&&fk>0.){vec3 fr=cross(fw,hu[1]);float a=dot(u,fr),b=dot(u,hu[1]),s=abs(a);vec2 ey=vec2(s-.34,b+.06);
-     float f=.7+.05*smoothstep(-.1,.3,b)-.035*smoothstep(.35,.7,s);
-     f-=.34*exp(-dot(ey/vec2(.15,.085),ey/vec2(.15,.085)))+.1*exp(-pow((s-.35)/.2,2.)-pow((b-.15)/.055,2.));
-     f-=.13*exp(-pow(a/.12,2.)-pow((b+.3)/.09,2.));f+=.05*exp(-pow(a/.07,2.)-pow((b+.08)/.14,2.));
-     f-=.2*exp(-pow(a/.2,2.)-pow((b+.56+.25*a*a)/.055,2.));
-     float hair=smoothstep(.36,.5,b+.1*a+.22*a*a+.14*(vn(vec2(a*9.+3.,b*2.))-.5));hair=max(hair,smoothstep(.74,.86,s+.12*b));
-     warm=mix(1.,mix(f,.36+.12*vn(vec2(a*16.,b*5.)),hair),fk);}
-    T=mix((k?.5:.6)+.12*vn(p.xy*55.),warm,skin);}
+   int hi=k?1:0;vec3 hq=p-(k?hc[1]:hc[0]);float hrr=k?hr[1]:hr[0];vec3 fw=k?face[1]:face[0];float hd=length(hq);if(k&&khead(p)<.005){vec3 q=hl(p);float a=q.x,s=abs(a),b=q.y;
+     // warmth of the skin: the forehead, the corners of the eyes and the lips are warm, the eyes, cheeks and above all the nose are cooler
+     float f=.72+.045*smoothstep(-1.,3.,b)-.05*exp(-pow((s-3.6)/1.7,2.)-pow((b+4.2)/1.8,2.));
+     vec2 e=vec2((s-2.75)/1.25,(b+.9-.1*(s-2.75))/.62);f-=.3*exp(-dot(e,e));f-=.1*exp(-pow((s-2.9)/1.6,2.)-pow((b-.95+.09*(s-2.9)*(s-2.9))/.42,2.));
+     f+=.06*exp(-pow((s-1.35)/.5,2.)-pow((b+1.2)/.6,2.));
+     f-=.15*exp(-pow(a/.95,2.)-pow((b+3.4)/.8,2.));f-=.1*exp(-pow((s-.6)/.35,2.)-pow((b+4.25)/.3,2.));
+     f-=.21*exp(-pow(a/1.55,2.)-pow((b+6.05-.05*a*a)/.36,2.));f-=.06*exp(-pow(a/1.2,2.)-pow((b+7.2)/.35,2.));
+     f-=.1*smoothstep(-8.2,-9.8,b);f-=.1*smoothstep(5.4,6.4,s)*smoothstep(1.5,.0,abs(b+1.4));
+     float str=vn(vec2(a*2.6+3.,q.z*.7+b*.5)),H=hairy(q);T=mix(f,.36+.17*str+.05*smoothstep(2.,8.,b),H);T-=.1*H*(1.-H)*2.;}
+   else if(k&&(hand(p)<.004||cap(p,vec4(nb,.036),vec4(hc[1]-Hu*.055-Hf*.012,.034))<.004))T=hand(p)<.004?.78:.68;
+   else if(k&&bg>.012&&p.y>(A[15].y+B[15].y)*.5-.17){vec3 sl=bl(p);float ar=arms(p),fold=vn(vec2(p.x*13.+p.z*7.,p.y*15.))-.5,seam;T=.56+.1*fold;
+     if(ar<.006){float bd=1e3,h=0.,n=4.;for(int j=24;j<29;j++){if(j==26)continue;vec3 v=B[j].xyz-A[j].xyz;float c=cap(p,A[j],B[j]);if(c<bd){bd=c;h=clamp(dot(p-A[j].xyz,v)/dot(v,v),0.,1.);n=(j==24||j==27)?4.:3.;}}
+       seam=(1.-abs(sin(h*n*3.1416)))*smoothstep(.0,.16,h)*smoothstep(1.,.86,h);T+=.02+.05*smoothstep(.6,1.,h)*step(n,3.5);}
+     else{seam=1.-abs(sin((sl.y+.02)*58.));T-=.13*smoothstep(.03,.004,ar);} // the shadow a sleeve leaves on the coat
+     T+=.085*smoothstep(.55,1.,seam);T+=.1*exp(-dot(p-nb,p-nb)*260.);}
+   else if(hd<hrr*1.7&&hq.y>-hrr*1.3){vec3 u=hq/hd;float fcg=dot(u,fw)-.75*max(dot(u,k?hu[1]:hu[0])-.15,0.);float skin=smoothstep(-.12,.42,fcg+.12*(vn(p.xz*70.)-.5));T=mix((k?.5:.6)+.12*vn(p.xy*55.),.8,skin);}
    else{vec3 pv=k?(A[15].xyz+B[15].xyz)*.5:(A[0].xyz+B[0].xyz)*.5;float hem=k?.17:.3;float coat=smoothstep(pv.y-hem-.02,pv.y-hem+.02,p.y);float fold=vn(vec2(p.x*13.+p.z*7.,p.y*15.))-.5,quilt=vn(vec2(p.x*31.-p.z*13.,p.y*33.))-.5;
     float ct=(k?.6:.56)+.11*fold+.06*quilt;ct+=.12*exp(-pow((p.y-(k?hc[1].y-hr[1]*1.5:hc[0].y-hr[0]*1.5))*9.,2.));ct-=.07*smoothstep(.05,.0,abs(p.y-pv.y+hem));float am=aw/max(ws,1e-4);ct+=.035*smoothstep(.55,.9,am)-.11*smoothstep(.12,.4,am)*(1.-smoothstep(.5,.78,am));
     bool skin=ts/max(ws,1e-4)>.9;if(!skin)T=mix(T+fold*.07,ct,coat);}
-   if(length(p-hold.xyz)<.062)T=1.;
+   if(length(p-hold.xyz)<.062&&!(k&&khead(p)<.005))T=.84;
    if(k){vec3 sl=bl(p);T-=.14*(1.-smoothstep(.012,.024,abs(abs(sl.z)-.058)))*step(-.02,sl.y)*step(sl.y,.17)*step(hr[1]*1.3,length(p-hc[1]));}
    if(bg<.012&&bg<=dk+.004){vec3 sl=bl(p);T=.43+.05*vn(p.xy*26.)+.05*N.y-.09*(1.-smoothstep(.004,.012,abs(sl.y+.005)))-.06*(1.-smoothstep(.003,.01,abs(abs(sl.z)-.062)));}
    T*=.7+.34*pow(fc,.6);T+=.012;}break;}t+=m*.92;if(t>tc+1.4)break;}
@@ -555,7 +586,7 @@ function irScene(X,Y,h,ph,t,bows,looks){if(IRG===false)return null;
   IRG.face=looks&&looks.length&&-dot3(q.kid.face,Ff)>.12?[150+dot3(hd,Rr)*ppm,125-dot3(hd,Uu)*ppm,q.kid.r*ppm,dot3(q.kid.face,Rr)*.8,-dot3(q.kid.face,Uu)*.8,Math.atan2(dot3(q.kid.hu,Rr),dot3(q.kid.hu,Uu))]:null;gl.viewport(0,0,300,250);
   gl.uniform2f(u('res'),300,250);gl.uniform3fv(u('R'),Rr);gl.uniform3fv(u('U'),Uu);gl.uniform3fv(u('F'),Ff);gl.uniform3fv(u('P0'),V(V(ctr,Rr,-ox),Uu,-oy));gl.uniform1f(u('ppm'),ppm);const X0=q.xA;gl.uniform1f(u('X0'),X0);
   const AA=[],BB=[];for(const f of[q.big,q.kid])for(let i=0;i<15;i++){const s=f.S[Math.min(i,f.S.length-1)];AA.push(...s[0],s[2]);BB.push(...s[1],s[3]);}gl.uniform4fv(u('A'),AA);gl.uniform4fv(u('B'),BB);
-  gl.uniform3fv(u('face'),[...q.big.face,...q.kid.face]);gl.uniform3fv(u('hc'),[...q.big.head,...q.kid.head]);gl.uniform1fv(u('hr'),[q.big.r,q.kid.r]);gl.uniform1f(u('fk'),q.kid.gaze*FACE);gl.uniform3fv(u('hu'),[...q.big.hu,...q.kid.hu]);gl.uniform3fv(u('bk'),q.kid.back);gl.uniform3fv(u('bd'),q.kid.bdir);gl.uniform3fv(u('bf'),q.kid.fwd);gl.uniform4f(u('hold'),...q.hold,1);
+  gl.uniform3fv(u('face'),[...q.big.face,...q.kid.face]);gl.uniform3fv(u('hc'),[...q.big.head,...q.kid.head]);gl.uniform1fv(u('hr'),[q.big.r,q.kid.r]);gl.uniform3fv(u('nb'),q.kid.nb);gl.uniform3fv(u('hu'),[...q.big.hu,...q.kid.hu]);gl.uniform3fv(u('bk'),q.kid.back);gl.uniform3fv(u('bd'),q.kid.bdir);gl.uniform3fv(u('bf'),q.kid.fwd);gl.uniform4f(u('hold'),...q.hold,1);
   gl.uniform4fv(u('fp'),q.F);
   gl.drawArrays(gl.TRIANGLES,0,3);return c;}
 
@@ -592,8 +623,8 @@ function aerial(v,live,X,Y,t){const A=v.air;if(!AER)AER=canvas(300,250);const g=
     g.strokeStyle='#c4c4c4';g.lineWidth=Math.max(1.1,wd*.34*z);for(const d of[1,-1]){const ft=pr([q[0]+dx/l*sw*d,q[1]+dy/l*sw*d]);g.beginPath();g.moveTo(...hip);g.lineTo(...ft);g.stroke();}
     g.strokeStyle='#a9a9a9';g.lineWidth=Math.max(2.2,wd*.85*z);g.beginPath();g.moveTo(...hip);g.lineTo(sh[0],sh[1]+.01);g.stroke();g.fillStyle='#e8e8e8';g.beginPath();g.arc(...pr(q,H*.93),Math.max(1.4,wd*.3*z),0,7);g.fill();}
   if(live&&A.mix<1){g.globalAlpha=1-A.mix;g.drawImage(live,0,0,300,250);g.globalAlpha=1;}return AER;}
-/* When the child looks up, a black bar covers its eyes. Nothing in the game explains this. Add ?face to the address to see it without the bar. */
-let BAR=!new URLSearchParams(location.search).has('face'),FACE=1;
+/* The child looks up and can be seen. Add ?bar to the address and a black bar covers its eyes. */
+const BAR=new URLSearchParams(location.search).has('bar');
 function withhold(x,[fx,fy,r,sx=0,sy=0,roll=0]){if(!BAR)return;const k=W/300;x.save();x.translate((fx+sx*r)*k,(fy+(sy-.08)*r)*k);x.rotate(roll);x.fillStyle='#000';x.fillRect(-1.42*r*k,-.42*r*k,2.84*r*k,.84*r*k);x.restore();}
 /* what the sensor and the video link do to that picture */
 const SENS=canvas(300,250),SOFT=canvas(150,125),NOISE=[];
