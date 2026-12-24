@@ -604,17 +604,15 @@ void main(){Hf=face[1];Hu=normalize(hu[1]-Hf*dot(hu[1],Hf));Hr=cross(Hf,Hu);CX=1
   asp-=.12*smoothstep(.2,.18,abs(mod(wx+3.,16.)-8.))*step(2.2,g.z)*step(.5,fract(wx*14.));}
  T=mix(grass,asp,road);T-=.035*exp(-pow((-g.z-edge)*9.,2.))*vn(vec2(wx*2.,70.));
  {float sx=wx+.3*step(.5,fract(g.z/1.2)),jt=min(abs(fract(sx/.6)-.5),abs(fract((g.z-2.68)/.6)-.5));jt=.5-jt;float lw=max(.008,pw*.9);float slab=.352+.016*h1(floor(vec2(sx/.6,(g.z-2.68)/.6))+7.)+.03*(n-.5)+.015*(fine-.5)-.02*min(1.,.02/lw)*vn(vec2(wx*1.3,g.z*3.)+4.)*smoothstep(lw*1.6,.0,(.5-jt)*.6)*step(2.68,g.z);
-  slab=mix(.405+.05*fine+.05*(vn(vec2(wx*1.7,3.))-.5)+.05*(vn(vec2(wx*9.,g.z*9.))-.5)-.05*smoothstep(.485,.498,abs(fract(wx/.9)-.5))*h1(vec2(floor(wx/.9),5.)),slab,smoothstep(2.66,2.69,g.z));slab=mix(slab,.318+.045*(n-.5)+.05*(n2-.5)+.02*(fine-.5)+.03*(vn(vec2(wx*.11,g.z*.17))-.5),step(3.98,g.z));T=mix(T,slab,walk);T-=(.03+.1*vn(vec2(wx*3.7,31.)))*exp(-pow((g.z-2.49-.02*vn(vec2(wx*6.,2.)))*20.,2.));}
+  slab=mix(.405+.05*fine+.05*(vn(vec2(wx*1.7,3.))-.5)+.05*(vn(vec2(wx*9.,g.z*9.))-.5)-.05*smoothstep(.485,.498,abs(fract(wx/.9)-.5))*h1(vec2(floor(wx/.9),5.)),slab,smoothstep(2.66,2.69,g.z));float eg=g.z-3.55-.5*(vn(vec2(wx*.7,41.))-.5)-.22*(vn(vec2(wx*3.3,42.))-.5)-.3*(vn(vec2(wx*14.,g.z*14.))-.5),earth=smoothstep(.5,.72,fb(vec2(wx*.33+5.,g.z*.4+3.)));vec2 cy=vec2(wx-19.2,g.z-7.4);earth=max(earth*.75,.85*smoothstep(3.2,1.4,length(cy*vec2(.8,1.))));
+  float yard=mix(grass+.02+.05*vn(vec2(wx*8.,g.z*8.))*vn(vec2(wx*2.,g.z*2.)),.322+.05*(n-.5)+.025*(fine-.5),earth);yard-=.016*exp(-pow((g.z-3.95)*3.2,2.))*(.3+vn(vec2(wx*5.,g.z*7.)));slab=mix(slab,yard,smoothstep(-.14,.2,eg));T=mix(T,slab,walk);T-=(.03+.1*vn(vec2(wx*3.7,31.)))*exp(-pow((g.z-2.49-.02*vn(vec2(wx*6.,2.)))*20.,2.));}
  T+=.05*smoothstep(.86,.95,vn(vec2(wx*5.,g.z*5.+11.)))*(1.-road)*(1.-walk);
  {vec2 l=vec2(wx,g.z)*5.,c=floor(l),f=fract(l)-.5;float k=h1(c+3.),near=exp(-pow((g.z-2.28)*2.6,2.))+.07;vec2 o=f-vec2(h1(c+11.),h1(c+23.))*.5+.25;float a=k*40.;o=vec2(o.x*cos(a)-o.y*sin(a),(o.x*sin(a)+o.y*cos(a))*2.2);
   T+=(h1(c+31.)>.4?.05:-.06)*smoothstep(.24,.12,length(o))*step(k,near*.6)*step(g.z,2.42)*step(-1.9,g.z);} // leaves and litter, blown into the gutter
- {float big=fb(vec2(wx*.09+g.z*.05+3.,g.z*.16+8.))-.5,sl=mod(wx-g.z*.7+9.,43.)-21.5;T+=.2*big*(.4+.6*road);T-=.05*smoothstep(-4.2,-3.1,sl)*smoothstep(4.6,2.6,sl)*(1.-.35*vn(vec2(wx*.7,g.z*.7)));T+=.03*smoothstep(1.1,.0,abs(g.z-3.75))*step(2.5,g.z);}
+ {float big=fb(vec2(wx*.09+g.z*.05+3.,g.z*.16+8.))-.5,sl=mod(wx-g.z*.7+9.,43.)-21.5;T+=.2*big*(.4+.6*road);T-=.05*smoothstep(-4.2,-3.1,sl)*smoothstep(4.6,2.6,sl)*(1.-.35*vn(vec2(wx*.7,g.z*.7)));}
  for(int i=0;i<14;i++){vec2 q=g.xz-fp[i].xy;q.x/=fp[i].w;q.y/=fp[i].w*.42;T+=fp[i].z*exp(-dot(q,q)*1.6);}
  {vec2 c=vec2(wx-19.8,g.z-7.7);float dd=length(max(abs(c+vec2(.2,0.))-vec2(1.8,.58),0.));T-=.17*smoothstep(.34,.05,dd);T+=.13*exp(-pow((c.x-1.25)*1.5,2.)-pow(c.y*1.25,2.))+.12*exp(-pow((c.x+2.3)*3.,2.)-pow((c.y+.4)*4.,2.));} // under the car, and where the exhaust was
- // ---- wall, analytic ----
- float tw=(3.7-o.z)/d.z;vec3 w=o+d*tw;float hit=1e4;if(d.z>0.&&w.y<.95&&w.y>0.&&tw<tg){hit=tw;float b=mod((w.x+X0),.62);T=.295+.09*(fb(vec2((w.x+X0)*.9,w.y*2.))-.3)+.04*(vn(vec2((w.x+X0)*.23,7.))-.5)-.03*smoothstep(.5,.9,vn(vec2((w.x+X0)*4.,w.y*.7)))-.014*min(1.,.022/pw)*smoothstep(max(.03,pw*1.4),.0,min(b,.62-b))-.007*smoothstep(max(.02,pw*1.4),.0,abs(mod(w.y,.31)-.04))+.04*w.y;}
- float tp=(.95-o.y)/d.y;vec3 q=o+d*tp;if(q.z>3.7&&q.z<3.98&&tp<min(hit,tg)){hit=tp;T=.24+.05*vn(vec2((q.x+X0)*4.,q.z*9.));}
- float best=min(hit,tg);
+ float best=tg;
  // ---- scenery: parked car, bushes ----
  // the first stretch has the car and the cat. After that the street goes on without them, and nothing comes round twice
  float gx=o.x+d.x*tg+X0-5.,pid=floor(gx/32.),cx=mod(gx,32.)-16.,h=h1(vec2(pid+3.,5.))*7.-3.5;vec3 gc=vec3(cx-(g.x),0.,0.);bool one=pid==0.;if(one)h=0.;
@@ -730,7 +728,7 @@ function aerial(v,live,X,Y,t){const A=v.air;if(!AER)AER=canvas(300,250);const g=
   g.setTransform(1,0,0,1,0,0);const G=v=>`rgb(${v*255|0},${v*255|0},${v*255|0})`,all=()=>g.fillRect(0,0,300,250);g.fillStyle=G(T.loop?.352:.25);all();
   // the same street as before, seen from above: verge, asphalt, kerb, pavement. Whoever drew the 8 finds it on an open square
   const strip=(off,w,c)=>{g.lineWidth=w*z;g.strokeStyle=c;g.beginPath();T.w.forEach((q,i)=>{const a=T.w[Math.max(0,i-1)],b=T.w[Math.min(n-1,i+1)],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1,p=pr([q[0]-dy/l*off,q[1]+dx/l*off]);i?g.lineTo(...p):g.moveTo(...p);});if(T.loop)g.closePath();g.stroke();};
-  g.lineCap=g.lineJoin='round';if(T.loop)strip(0,2.2,'rgba(104,104,104,.35)');else{strip(4.6,4.4,G(.325));strip(3.1,1.2,G(.365));strip(0,5.1,G(.362));strip(2.58,.2,G(.435));strip(3.84,.28,G(.255));strip(-.12,.05,'rgba(70,70,70,.5)');}
+  g.lineCap=g.lineJoin='round';if(T.loop)strip(0,2.2,'rgba(104,104,104,.35)');else{strip(3.05,1.1,G(.36));strip(0,5.1,G(.362));strip(2.58,.2,G(.435));strip(-.12,.05,'rgba(70,70,70,.5)');}
   const o=pr([0,0]);for(const[size,al]of[[60,.13],[17,.1]]){const m=z*size/512;g.setTransform(ca*m,-sa*se*m,-sa*m,-ca*se*m,o[0],o[1]);g.globalAlpha=al;g.fillStyle=g.createPattern(GRD,'repeat');g.fillRect(-6000,-6000,12000,12000);}g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;
   // prints: the newest are the warmest. In the loop they never get cold.
   const last=Math.floor(dist),N=T.loop?n:118;for(let i=T.loop?1:0;i<N;i++){const u=last-i,q=at(u),q2=at(u+1),dx=q2[0]-q[0],dy=q2[1]-q[1],l=Math.hypot(dx,dy)||1,sd=(u%2?.13:-.13),hot=T.loop?.62+.36*Math.exp(-i/22):.5+.46*Math.exp(-i/30);
@@ -759,8 +757,20 @@ function birds(g,v){const l=(v.looks||[]).find(l=>l[2]===1);if(!l||!IRG||!IRG.pj
 const TREES=[[7,-4.3,4.2,3],[14.6,5,4.6,5],[21.6,-3.7,5.5,8],[27.5,4.9,4.2,13],[36.2,-3.7,5.3,21],[41,5.1,4.8,34],[51.8,-3.9,4.3,55],[58.5,4.9,4.4,89],[66,-4,5.6,7],[74,5,4.6,17],[-4,5,4.8,29]].map(([x,z,H,seed])=>{const R=rnd(seed*7919),L=[];
   (function grow(p,d,l,w,n){const e=nrm([d[0]+(R()-.5)*.3,d[1]+.05,d[2]+(R()-.5)*.3]),m=V(p,e,l*.52),q=V(m,nrm([e[0]+(R()-.5)*.35,e[1]+.08,e[2]+(R()-.5)*.35]),l*.48);L.push([p,m,w,w*.86],[m,q,w*.86,w*.72]);if(!n)return;
     const c=n===(z<0?6:5)?3:2+(R()<.4),a0=R()*7;for(let i=0;i<c;i++){const a=a0+i*6.283/c+(R()-.5)*.9,t=.42+R()*.5,k=nrm([Math.cos(a),0,Math.sin(a)]);grow(i?V(m,V(q,m,-1),.35+R()*.65):q,nrm([e[0]*Math.cos(t)+k[0]*Math.sin(t),e[1]*Math.cos(t)+.12,e[2]*Math.cos(t)+k[2]*Math.sin(t)]),l*(.62+R()*.2),w*.62,n-1);}})([x,0,z],[(R()-.5)*.12,1,(R()-.5)*.12],H*.3,.15,z<0?6:5);return{x,z,H,L};});
+/* An old wire fence along the yard. The posts lean, the wire sags, and in places it is gone. */
+const POST=q=>{const h=k=>hash(q*3.7+k*17.3);return{x:q*2.35+(h(1)-.5)*.4,z:3.98+(h(2)-.5)*.1,H:1.32+(h(3)-.5)*.14,a:(h(4)-.5)*.16+(h(8)>.86?.24:0),b:(h(5)-.5)*.14,gone:h(6)>.87,sag:.03+.09*h(7)};};
+function fence(g,x0,A){const J=IRG.pj,c=J([0,0,4]),reach=(170/c[2])*1.5+3,a=Math.floor((x0-reach)/2.35),b=Math.ceil((x0+reach)/2.35);if(c[2]>220)return;g.lineCap='butt';let P=POST(a);
+  const top=(P,y)=>[P.x-x0+P.a*y,y,P.z+P.b*y],line=(p,w,k,col)=>{const m=J(p[0])[2]*w;g.globalAlpha=A*k*Math.min(1,m/.8);g.strokeStyle=grey(col);g.lineWidth=Math.max(.65,m);g.beginPath();p.forEach((q,i)=>{const e=J(q);i?g.lineTo(e[0],e[1]):g.moveTo(e[0],e[1]);});g.stroke();};
+  for(let i=a+1;i<=b;i++){const Q=POST(i);
+    if(!P.gone){const at=(f,y,s)=>{const u=top(P,y),w=top(Q,y);return[u[0]+(w[0]-u[0])*f,y-s*4*f*(1-f),u[2]+(w[2]-u[2])*f+.05*Math.sin(i*2.1)*4*f*(1-f)*y];},row=(y,s)=>[0,.17,.33,.5,.67,.83,1].map(f=>at(f,y,s));
+      // the mesh is finer than the sensor can see. It leaves a veil, and here and there a line
+      const e=[...row(.04,0),...row(1.22,P.sag).reverse()].map(q=>J(q));g.globalAlpha=A*.17;g.fillStyle=grey(92);g.beginPath();e.forEach((q,k)=>k?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.fill();
+      line(row(1.22,P.sag),.03,1,92);line(row(.63,P.sag*.6),.018,.8,86);line(row(.06,0),.018,.7,84);
+      if(c[2]>26)for(let k=1;k<9;k++)line([at(k/9,.05,0),at(k/9,1.2,P.sag)],.009,.8,88);}
+    line([[Q.x-x0,0,Q.z],top(Q,Q.H)],.06,.9,i%3?86:80);line([top(Q,Q.H-.06),top(Q,Q.H+.02)],.085,1,72);P=Q;}
+  g.lineCap='round';}
 function trees(g,v){if(!IRG||!IRG.pj)return;const A=1-(v.air&&v.air.mix||0),P=plan(v.bows||[],v.looks),x0=P.at(P.xa,v.ph);if(A<=0)return;g.save();g.lineCap='round';
-  for(const T of TREES){const b=IRG.pj([T.x-x0,T.H*.5,T.z]);if(b[0]<-b[2]*3.2||b[0]>300+b[2]*3.2||b[1]<-b[2]*4||b[1]>250+b[2]*4||b[2]>150)continue;
+  let done=false;const order=[...TREES].sort((a,b)=>b.z-a.z);for(const T of order){if(!done&&T.z<3.9){done=true;fence(g,x0,A);}const b=IRG.pj([T.x-x0,T.H*.5,T.z]);if(b[0]<-b[2]*3.2||b[0]>300+b[2]*3.2||b[1]<-b[2]*4||b[1]>250+b[2]*4||b[2]>150)continue;
     const at=p=>{const k=p[1]/T.H,s=.05*k*k;return IRG.pj([p[0]-x0+s*Math.sin(v.t*1.1+T.x+p[1]),p[1],p[2]+s*Math.sin(v.t*.83+p[0]*2)]);};
     for(const[p,q,w0,w1]of T.L){const a=at(p),c=at(q),w=(w0+w1)*.5*a[2],thin=Math.min(1,w/.75),u=w0>.05?80:70;g.globalAlpha=A*(.22+.63*thin);g.strokeStyle=grey(u);g.lineWidth=Math.max(.6,w);g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(c[0],c[1]);g.stroke();}}
   g.restore();}
