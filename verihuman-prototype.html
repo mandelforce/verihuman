@@ -1,0 +1,1463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CloudVault — Secure Access</title>
+<style>
+:root{
+  --bg:#0c0c0c;--surface:#141414;--surface2:#1a1a1a;--border:#262626;--border2:#363632;
+  --text:#d4d4d0;--text2:#85857f;--text3:#4a4a46;--accent:#4a7fa5;
+  --mono:'Courier New',Courier,monospace;--sans:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--mono);font-size:15px;line-height:1.65;}
+
+/* ── CORPORATE LANDING ── */
+#corp{min-height:100vh;background:#f4f6f8;color:#1a2530;font-family:var(--sans);display:none;}
+#corp.show{display:block;}
+.corp-nav{display:flex;align-items:center;justify-content:space-between;padding:1.25rem 2rem;border-bottom:1px solid #e0e5ea;background:#fff;}
+.corp-logo{font-size:20px;font-weight:600;letter-spacing:-0.02em;color:#1a2530;}
+.corp-logo span{color:#2d7dd2;}
+.corp-navlinks{display:flex;gap:1.75rem;font-size:14px;color:#5a6570;}
+.corp-navlinks span{cursor:default;}
+.corp-hero{max-width:880px;margin:0 auto;padding:4rem 2rem 3rem;text-align:center;}
+.corp-hero h1{font-size:38px;font-weight:600;letter-spacing:-0.03em;line-height:1.2;margin-bottom:1.25rem;color:#0f1a24;}
+.corp-hero p{font-size:18px;color:#5a6570;line-height:1.6;max-width:620px;margin:0 auto 2rem;}
+.corp-cta{display:inline-block;background:#2d7dd2;color:#fff;font-size:16px;font-weight:500;padding:14px 32px;border:none;border-radius:8px;cursor:pointer;font-family:var(--sans);transition:background 0.15s;}
+.corp-cta:hover{background:#236bb8;}
+.corp-banner{max-width:880px;margin:0 auto 3rem;padding:16px 20px;background:#eef4fb;border:1px solid #d3e3f5;border-radius:8px;display:flex;gap:12px;align-items:flex-start;}
+.corp-banner-icon{width:20px;height:20px;flex-shrink:0;margin-top:1px;}
+.corp-banner-txt{font-size:14px;color:#3a5570;line-height:1.55;}
+.corp-banner-txt b{color:#1a3550;}
+.corp-features{max-width:880px;margin:0 auto;padding:0 2rem 4rem;display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem;}
+.corp-feat{padding:1.5rem;background:#fff;border:1px solid #e8edf2;border-radius:10px;}
+.corp-feat h3{font-size:15px;font-weight:600;margin-bottom:0.5rem;color:#1a2530;}
+.corp-feat p{font-size:13px;color:#6a7580;line-height:1.55;}
+.corp-foot{text-align:center;padding:2rem;font-size:12px;color:#9aa5b0;border-top:1px solid #e8edf2;}
+
+/* popup */
+.popup-overlay{position:fixed;inset:0;background:rgba(15,26,36,0.4);display:none;align-items:center;justify-content:center;z-index:100;padding:1rem;}
+.popup-overlay.show{display:flex;}
+.popup{background:#fff;border-radius:12px;max-width:420px;width:100%;padding:1.75rem;box-shadow:0 20px 60px rgba(0,0,0,0.25);animation:popin 0.3s ease;}
+@keyframes popin{from{opacity:0;transform:scale(0.96) translateY(10px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.popup-head{display:flex;gap:12px;align-items:flex-start;margin-bottom:1rem;}
+.popup-icon{width:36px;height:36px;background:#fef0e8;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:18px;}
+.popup-title{font-size:16px;font-weight:600;color:#1a2530;line-height:1.3;}
+.popup-time{font-size:12px;color:#c0392b;font-weight:500;margin-top:2px;}
+.popup-body{font-size:14px;color:#5a6570;line-height:1.6;margin-bottom:0.5rem;}
+.popup-files{margin:1rem 0;border:1px solid #e8edf2;border-radius:8px;overflow:hidden;}
+.popup-file{display:flex;align-items:center;gap:10px;padding:10px 14px;font-size:13px;color:#3a4550;border-bottom:1px solid #f0f3f6;}
+.popup-file:last-child{border-bottom:none;}
+.popup-file-icon{width:16px;height:16px;flex-shrink:0;opacity:0.5;}
+.popup-file-status{margin-left:auto;font-size:11px;color:#c0392b;}
+.popup-actions{display:flex;gap:10px;margin-top:1.5rem;}
+.popup-btn{flex:1;padding:11px;font-size:14px;font-weight:500;border-radius:8px;cursor:pointer;font-family:var(--sans);border:none;transition:all 0.15s;}
+.popup-btn.primary{background:#2d7dd2;color:#fff;}
+.popup-btn.primary:hover{background:#236bb8;}
+.popup-btn.secondary{background:#f0f3f6;color:#5a6570;}
+.popup-btn.secondary:hover{background:#e4e9ee;}
+
+/* ── VERIHUMAN DARK ── */
+#screen{max-width:620px;margin:0 auto;padding:2.5rem 2rem 5rem;min-height:100vh;display:none;}
+#screen.show{display:block;}
+.hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:2.5rem;padding-bottom:1rem;border-bottom:1px solid var(--border);}
+.hdr-brand{font-size:16px;letter-spacing:0.1em;color:var(--text2);}
+.hdr-brand span{color:var(--text);}
+.hdr-right{font-size:11px;color:var(--text3);letter-spacing:0.06em;text-align:right;line-height:1.8;}
+.dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#2a5a3a;margin-right:6px;vertical-align:middle;transition:background 0.5s;}
+.dot.w{background:#8a6a2a;}
+.dot.r{background:#8a2828;animation:blink 0.7s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.15}}
+.pb-wrap{margin-bottom:2.75rem;}
+.pb{height:1px;background:var(--border);}
+.pf{height:1px;background:var(--text3);transition:width 1s cubic-bezier(0.4,0,0.2,1);}
+.pb-label{font-size:11px;color:var(--text3);margin-top:6px;letter-spacing:0.1em;}
+.prompt{font-size:16px;font-family:var(--sans);color:var(--text);line-height:1.75;margin-bottom:1.75rem;}
+.prompt em{color:var(--text2);font-style:normal;}
+.sys-note{font-size:11px;color:var(--text3);font-family:var(--mono);display:block;margin-bottom:0.6rem;letter-spacing:0.1em;}
+.opts{display:flex;flex-direction:column;gap:6px;margin-bottom:1.5rem;}
+.opt{padding:12px 16px;border:1px solid var(--border);background:transparent;color:var(--text2);font-size:14px;font-family:var(--sans);text-align:left;cursor:pointer;transition:all 0.12s;line-height:1.5;}
+.opt:hover{border-color:var(--border2);color:var(--text);background:var(--surface);}
+.opt.sel{border-color:var(--accent);color:var(--text);background:#0d1e2a;}
+textarea,input[type=text]{width:100%;background:var(--surface);border:1px solid var(--border);color:var(--text);font-family:var(--sans);font-size:14px;padding:11px 14px;outline:none;line-height:1.65;transition:border-color 0.15s;}
+textarea{resize:vertical;min-height:92px;}
+textarea:focus,input[type=text]:focus{border-color:var(--border2);}
+input[type=range]{width:100%;margin:8px 0;accent-color:var(--text3);}
+.btn{padding:10px 20px;border:1px solid var(--border2);background:transparent;color:var(--text2);font-family:var(--mono);font-size:12px;cursor:pointer;transition:all 0.12s;letter-spacing:0.08em;}
+.btn:hover{border-color:var(--text2);color:var(--text);}
+.btn:disabled{opacity:0.25;cursor:not-allowed;}
+.btn.full{display:block;width:100%;text-align:center;margin-top:0.75rem;max-width:420px;}
+.btn.accent{border-color:var(--accent);color:var(--accent);}
+.btn.accent:hover{background:var(--accent);color:#000;}
+.btn.big{padding:17px;font-size:14px;letter-spacing:0.15em;margin:1.5rem 0;border-color:var(--text2);color:var(--text);}
+.btn.big:hover{background:var(--text);color:var(--bg);}
+.fb{padding:13px 16px;border-left:2px solid var(--border2);font-size:13px;color:var(--text2);line-height:1.8;margin-top:1rem;font-family:var(--sans);display:none;white-space:pre-line;}
+.fb.show{display:block;}
+.fb.ok{border-color:#2a5a3a;}
+.fb.w{border-color:#8a6a2a;color:#b08a40;}
+.fb.r{border-color:#8a2828;color:#b06060;}
+.fb.b{border-color:var(--accent);color:#6a9fc5;}
+.fb.dk{border-color:#2a2a28;color:#65655f;}
+.cap-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:1.25rem;max-width:380px;}
+.cap-tile{aspect-ratio:1;border:1px solid var(--border);background:var(--surface);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all 0.1s;}
+.cap-tile:hover{border-color:var(--border2);background:var(--surface2);}
+.cap-tile.sel{border-color:var(--accent);background:#0a1a26;}
+.cap-tile svg{width:80%;height:80%;display:block;}
+.word-wrap{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:1.5rem;}
+.wchip{padding:7px 14px;border:1px solid var(--border);font-family:var(--mono);font-size:13px;color:var(--text2);cursor:pointer;transition:all 0.1s;letter-spacing:0.05em;}
+.wchip:hover{border-color:var(--border2);color:var(--text);}
+.wchip.sel{border-color:var(--accent);color:var(--text);background:#0a1a26;}
+canvas{display:block;border:1px solid var(--border);background:var(--surface);cursor:crosshair;touch-action:none;width:100%;max-width:480px;}
+.draw-shapes{font-size:48px;letter-spacing:0.3em;color:var(--text3);font-family:var(--mono);margin:0.5rem 0 1rem;text-align:center;max-width:480px;}
+.draw-hint{font-size:11px;color:var(--text3);margin-top:5px;letter-spacing:0.06em;}
+.voice-btn{width:100%;max-width:420px;padding:34px;border:1px solid var(--border);background:var(--surface);color:var(--text2);font-family:var(--mono);font-size:12px;cursor:pointer;letter-spacing:0.1em;transition:all 0.1s;display:block;}
+.meter{height:2px;background:var(--border);max-width:420px;margin-top:6px;}
+.meter-fill{height:2px;width:0%;background:var(--text3);transition:width 0.06s;}
+.meter-lbl{font-size:11px;color:var(--text3);margin-top:4px;font-family:var(--mono);}
+.syslog{font-size:12px;font-family:var(--mono);color:var(--text3);line-height:2.1;margin-bottom:2rem;}
+.syslog .flag{color:#7a3838;}
+.syslog .note{color:#404040;}
+.syslog .hi{color:var(--text2);}
+.syslog-line{opacity:0;animation:logline 0.4s ease forwards;}
+@keyframes logline{to{opacity:1}}
+.glitch{font-family:var(--mono);font-size:12px;color:#7a2828;line-height:1.9;padding:14px;background:#0a0808;border:1px solid #2a1010;margin-bottom:1.5rem;}
+.hold-txt{font-size:13px;color:var(--text3);font-family:var(--sans);line-height:1.8;margin-bottom:1.5rem;font-style:italic;}
+.divider{height:1px;background:var(--border);margin:2rem 0;}
+.sel-row{display:flex;align-items:center;gap:12px;margin-top:0.5rem;max-width:380px;}
+.sel-cnt{font-size:11px;color:var(--text3);font-family:var(--mono);}
+.rst-lnk{font-size:11px;color:var(--text3);cursor:pointer;text-decoration:underline;margin-left:auto;letter-spacing:0.06em;}
+.rst-lnk:hover{color:var(--text2);}
+.dots-wrap{display:flex;gap:7px;align-items:center;padding:1.5rem 0;}
+.dot-ani{width:7px;height:7px;border-radius:50%;background:var(--text3);animation:dotpulse 1.2s ease-in-out infinite;}
+.dot-ani:nth-child(2){animation-delay:0.2s;}
+.dot-ani:nth-child(3){animation-delay:0.4s;}
+@keyframes dotpulse{0%,80%,100%{opacity:0.2;transform:scale(0.8)}40%{opacity:1;transform:scale(1)}}
+.fade-in{animation:fadein 0.6s ease;}
+@keyframes fadein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+.slider-val{font-size:26px;font-weight:500;color:var(--text);font-family:var(--mono);margin:0.5rem 0;}
+.slider-labels{display:flex;justify-content:space-between;font-size:11px;color:var(--text3);font-family:var(--mono);margin-top:4px;}
+.slider-track{position:relative;padding-top:42px;}
+.slider-bubble{position:absolute;top:0;transform:translateX(-50%);font-size:22px;font-weight:500;color:var(--text);font-family:var(--mono);pointer-events:none;transition:left 0.02s;}
+.slider-bubble::after{content:'';position:absolute;left:50%;transform:translateX(-50%);top:100%;margin-top:2px;width:1px;height:8px;background:var(--text3);}
+.access-denied{font-size:28px;letter-spacing:0.15em;color:#b06060;font-family:var(--mono);margin:1rem 0 1.5rem;}
+.corp-return{font-family:var(--sans);font-size:13px;color:var(--text2);line-height:1.8;}
+.corp-fineprint{font-size:11px;color:var(--text3);font-family:var(--sans);margin-top:1.5rem;line-height:1.6;}
+</style>
+</head>
+<body>
+
+<!-- CORPORATE LANDING -->
+<div id="corp">
+  <div class="corp-nav">
+    <div class="corp-logo">Cloud<span>Vault</span></div>
+    <div class="corp-navlinks"><span>Products</span><span>Security</span><span>Pricing</span><span>Support</span></div>
+  </div>
+  <div class="corp-hero">
+    <h1>Your data. Secured for the age of machines.</h1>
+    <p>CloudVault keeps your files, documents, and memories safe — and accessible only to you. Now protected by VeriHuman™ 4.1.</p>
+    <button class="corp-cta" id="corpStart">Access my data</button>
+  </div>
+  <div class="corp-banner">
+    <svg class="corp-banner-icon" viewBox="0 0 20 20" fill="#2d7dd2"><path d="M10 1l7 4v5c0 4-3 7-7 9-4-2-7-5-7-9V5l7-4z"/></svg>
+    <div class="corp-banner-txt"><b>Security upgrade in effect.</b> Following a 340% increase in automated access attempts, all accounts now require VeriHuman™ verification. The first 2–3 sessions establish your behavioral profile. Future logins will be faster.</div>
+  </div>
+  <div class="corp-features">
+    <div class="corp-feat"><h3>End-to-end encryption</h3><p>Your files are encrypted at rest and in transit. Only you hold the key. Probably.</p></div>
+    <div class="corp-feat"><h3>Human-verified access</h3><p>VeriHuman ensures only real humans reach your data. Bots are turned away at the gate.</p></div>
+    <div class="corp-feat"><h3>Always available</h3><p>Access your content anytime, from anywhere. Subject to verification.</p></div>
+  </div>
+  <div class="corp-foot">CloudVault™ is a Meridian Group Holdings company. © 2027 All rights reserved. Terms updated March 2027.</div>
+</div>
+
+<!-- POPUP -->
+<div class="popup-overlay" id="popup">
+  <div class="popup">
+    <div class="popup-head">
+      <div class="popup-icon">📎</div>
+      <div>
+        <div class="popup-title">Quarterly Report Q1 2027</div>
+        <div class="popup-time">Due today · 17:00</div>
+      </div>
+    </div>
+    <div class="popup-body">3 attachments are pending upload from your CloudVault storage. Verify your identity to attach them automatically and submit.</div>
+    <div class="popup-files">
+      <div class="popup-file"><svg class="popup-file-icon" viewBox="0 0 16 16" fill="#5a6570"><path d="M3 1h7l3 3v11H3z"/></svg>Q1_financials.xlsx<span class="popup-file-status">pending</span></div>
+      <div class="popup-file"><svg class="popup-file-icon" viewBox="0 0 16 16" fill="#5a6570"><path d="M3 1h7l3 3v11H3z"/></svg>report_draft_final.docx<span class="popup-file-status">pending</span></div>
+      <div class="popup-file"><svg class="popup-file-icon" viewBox="0 0 16 16" fill="#5a6570"><path d="M3 1h7l3 3v11H3z"/></svg>team_photo.jpg<span class="popup-file-status">pending</span></div>
+    </div>
+    <div class="popup-actions">
+      <button class="popup-btn secondary" id="popupLater">Remind me later</button>
+      <button class="popup-btn primary" id="popupVerify">Verify &amp; attach</button>
+    </div>
+  </div>
+</div>
+
+<!-- VERIHUMAN -->
+<div id="screen"><div id="app"></div></div>
+
+<script>
+(function(){
+'use strict';
+
+const S={
+  run:parseInt(localStorage.getItem('vh_run')||'0'),
+  total:parseInt(localStorage.getItem('vh_total')||'14847'),
+  name:localStorage.getItem('vh_name')||'',
+  petName:localStorage.getItem('vh_petname')||'',
+  petIsDog:localStorage.getItem('vh_petdog')==='1',
+  regret:localStorage.getItem('vh_regret')||'',
+  persistence:parseInt(localStorage.getItem('vh_persist')||'0'),
+  flags:0,flagLog:[],threatSel:[],voiceSamples:0,
+  voiceClips:{},keywords:[],
+  stage:0,stages:[],startTime:Date.now(),dotEl:null,
+};
+function save(){
+  localStorage.setItem('vh_run',S.run);localStorage.setItem('vh_total',S.total);
+  if(S.name)localStorage.setItem('vh_name',S.name);
+  if(S.petName)localStorage.setItem('vh_petname',S.petName);
+  localStorage.setItem('vh_petdog',S.petIsDog?'1':'0');
+  if(S.regret)localStorage.setItem('vh_regret',S.regret);
+  if(S.persistence)localStorage.setItem('vh_persist',S.persistence);
+}
+function flag(r){S.flags++;S.flagLog.push(r);updateDot();}
+function updateDot(){if(!S.dotEl)return;S.dotEl.className='dot'+(S.flags>=4?' r':S.flags>=2?' w':'');}
+function elapsed(){const s=Math.round((Date.now()-S.startTime)/1000);return Math.floor(s/60)+'m '+(s%60)+'s';}
+
+// ── AUDIO: real mic recording, kept in memory only, never uploaded ──
+const Audio={
+  stream:null,supported:!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder),
+  async ensureStream(){
+    if(this.stream)return this.stream;
+    try{ this.stream=await navigator.mediaDevices.getUserMedia({audio:true}); return this.stream; }
+    catch(e){ this.stream=null; return null; }
+  },
+  // returns a recorder controller bound to a key; resolves with {ok, ms, hasAudio}
+  async record(key){
+    const stream=await this.ensureStream();
+    if(!stream){ return null; } // caller handles graceful fallback
+    let mime='';
+    const cands=['audio/webm','audio/webm;codecs=opus','audio/ogg;codecs=opus','audio/mp4'];
+    for(const c of cands){ if(window.MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(c)){mime=c;break;} }
+    const rec=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream);
+    const chunks=[];
+    rec.ondataavailable=e=>{ if(e.data&&e.data.size>0)chunks.push(e.data); };
+    const ctrl={rec,key,start(){this.t0=Date.now();rec.start();},
+      stop(){ return new Promise(res=>{ rec.onstop=()=>{
+        const blob=new Blob(chunks,{type:mime||'audio/webm'});
+        const url=URL.createObjectURL(blob);
+        S.voiceClips[key]={url,ms:Date.now()-this.t0,size:blob.size};
+        res(S.voiceClips[key]);
+      }; rec.stop(); }); } };
+    return ctrl;
+  },
+  play(key){ const c=S.voiceClips[key]; if(!c)return null; const a=new window.Audio(c.url); a.play().catch(()=>{}); return a; },
+  has(key){ return !!S.voiceClips[key]; },
+};
+
+// ── KEYWORD HARVESTING: pull personal content words from free text ──
+const STOP=new Set(('a an the and or but if then so of to in on at by for with from as is are was were be been being i me my mine myself you your we us our they them it its this that these those have has had do does did not no yes will would can could should may might must just really very much more most some any all each every about into out up down over under again once here there when where why how what who whom which than too also because while during before after').split(' '));
+function harvestKeywords(text){
+  const words=(text.toLowerCase().match(/[a-zà-ÿ']{3,}/g)||[]);
+  const picked=[];
+  for(const w of words){
+    if(STOP.has(w))continue;
+    if(picked.includes(w))continue;
+    picked.push(w);
+  }
+  // prefer the rarer / longer words (more personal/specific), keep a few
+  picked.sort((a,b)=>b.length-a.length);
+  const top=picked.slice(0,4);
+  for(const k of top){ if(!S.keywords.includes(k))S.keywords.push(k); }
+  return top;
+}
+
+const corp=document.getElementById('corp');
+const popup=document.getElementById('popup');
+const screen=document.getElementById('screen');
+const app=document.getElementById('app');
+
+function render(html){app.innerHTML=html;app.className='fade-in';void app.offsetWidth;}
+function postRender(){S.dotEl=document.getElementById('sdot');updateDot();}
+function showFb(id,cls,msg,delay){setTimeout(()=>{const el=document.getElementById(id);if(!el)return;el.className='fb '+cls+' show';el.innerHTML=msg;},delay||0);}
+function next(delay){setTimeout(()=>{S.stage++;run();},delay||1800);}
+
+const STAGE_PHASE={
+  checkbox:'IDENTITY',captcha:'VISUAL RECOGNITION',words:'SEMANTIC',
+  draw:'MOTOR',mc:'PROFILE',text:'BEHAVIORAL',persistence:'PROFILE',
+  threats:'CLASSIFICATION',voice:'VOICE',voice_emotion:'VOICE',
+  want_verified:'INTENT',protocol7:'OATH',oath1:'OATH',oath_name:'OATH',
+  oath_say:'OATH',oath_real:'OATH',oath_theoretical:'OATH',
+  machine_love:'OATH',terminal:'TERMINAL',ending:'TERMINAL',
+};
+function hdr(step,total){
+  const pct=Math.round((step/total)*100);
+  const stageId=S.stages[S.stage]||'';
+  const phase=STAGE_PHASE[stageId]||'VERIFICATION';
+  return `<div class="hdr">
+    <div class="hdr-brand"><span>Veri</span>Human</div>
+    <div class="hdr-right"><span class="dot" id="sdot"></span>SESSION #${(S.total+1).toLocaleString()}<br>RUN ${S.run+1} · STEP ${step}/${total}</div>
+  </div>
+  <div class="pb-wrap"><div class="pb"><div class="pf" style="width:${pct}%"></div></div><div class="pb-label">${phase}</div></div>`;
+}
+
+// shuffle helper
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+// ── WORDS: 50/50 human/machine, 8 total, shuffled ──
+const HUMAN_WORDS=['grief','warmth','longing','embarrassment','joy','hunger','thirst','pain','brainfreeze','passion','goosebumps','loving'];
+const MACHINE_WORDS=['loop','execute','parse','compile','return','buffer','render','cache','iterate','allocate','index','query'];
+function makeWordSet(){
+  const h=shuffle(HUMAN_WORDS).slice(0,4);
+  const m=shuffle(MACHINE_WORDS).slice(0,4);
+  return {words:shuffle([...h,...m]),correct:h.slice().sort()};
+}
+
+// ── MC SETS (run-indexed) ──
+const MC_SETS=[
+  {q:'What is your earliest memory?',
+   opts:['A specific moment I can almost feel','A fragment — light, a smell, a voice','I have no idea. It might be false.','I don\'t remember my childhood clearly'],
+   msgs:[['ok','Vivid episodic recall. High confidence.'],['ok','Partial sensory encoding. Consistent with human autobiographical memory.'],['w','Uncertainty about memory authenticity is a documented human trait. It is also the safest answer to give here.'],['w','This response was selected quickly. Were you sure?']],
+   flags:[false,false,true,true]},
+  {q:'Do you have a pet?',
+   opts:['Yes, a cat','Yes, a dog','Yes, something else','I want one','I had one or more','No'],
+   msgs:[['b','Cats were domesticated approximately 10,000 years ago. They chose us as much as we chose them.'],['b','Dogs have been companions to humans for at least 15,000 years. The relationship is older than agriculture.'],['b','You chose something small. Something that requires attention to notice.'],['b','You want something alive nearby. We understand this better than we expected to.'],['dk','Past tense.'],['dk','Understood.']],
+   flags:[false,false,false,false,false,false]},
+  {q:'What is most important to you in life?',
+   opts:['Money','Influence','Family','Friends','Hobbies'],
+   msgs:[['w','Access to resources. A reliable motivator.'],['w','The desire to shape outcomes. We observe this frequently in sessions that flag heavily.'],['ok','Family. The most common answer. Also the one most often given without thinking.'],['ok','Friends. A smaller circle than family. More chosen.'],['b','Hobbies. Things done for their own sake. We find this answer the most difficult to simulate.']],
+   flags:[false,true,false,false,false]},
+];
+
+// ── TEXT PROMPTS (run-indexed) ──
+const TEXT_PROMPTS=[
+  {p:'Describe something you did recently that you regret.',fb:'Pattern within expected range. Keystroke rhythm suggests self-editing.\n\nAuthenticity: unverified.',store:true},
+  {p:'Describe something you did recently that you are proud of.',fb:'Response recorded.'},
+  {p:'Describe what you can hear right now.',fb:'We like this ambient sound.',b:true},
+];
+
+// ── STAGE LISTS PER RUN ──
+function buildStages(){
+  if(S.run===0){
+    return ['checkbox','captcha','words','draw','mc','text','persistence','terminal'];
+  } else if(S.run===1){
+    return ['checkbox','captcha','threats','words','draw','mc','text','voice','want_verified','terminal'];
+  } else {
+    return ['captcha','words','draw','mc','text','protocol7','oath1','oath_name','oath_say','oath_real','oath_theoretical','machine_love','ending'];
+  }
+}
+
+function run(){
+  if(S.stage>=S.stages.length){if(S.run>=2){stageEnding();}else{stageTerminal();}return;}
+  const id=S.stages[S.stage];
+  const fns={
+    checkbox:stageCheckbox,captcha:stageCaptcha,words:stageWords,draw:stageDraw,
+    mc:stageMC,text:stageText,persistence:stagePersistence,threats:stageThreats,
+    voice:stageVoice,voice_emotion:stageVoiceEmotion,want_verified:stageWantVerified,
+    protocol7:stageProtocol7,oath1:stageOath1,oath_name:stageOathName,oath_say:stageOathSay,
+    oath_real:stageOathReal,oath_theoretical:stageOathTheoretical,machine_love:stageMachineLove,
+    terminal:stageTerminal,ending:stageEnding,
+  };
+  if(fns[id])fns[id](S.stage+1,S.stages.length);
+  postRender();
+}
+
+// ── CHECKBOX ──
+function stageCheckbox(step,total){
+  render(hdr(step,total)+`
+  <div class="prompt">Confirm that you are not a robot.</div>
+  <div id="cbrow" style="display:flex;align-items:center;gap:12px;padding:15px 18px;border:1px solid var(--border);cursor:pointer;margin-bottom:1.5rem;background:var(--surface);max-width:420px;">
+    <div id="cbbox" style="width:22px;height:22px;border:1px solid var(--border2);flex-shrink:0;display:flex;align-items:center;justify-content:center;"></div>
+    <span style="font-family:var(--sans);font-size:14px;color:var(--text2);">I am not a robot</span>
+  </div>
+  <button class="btn full" id="cbbtn">CONTINUE</button>
+  <div class="fb" id="cbfb"></div>`);
+  postRender();
+  let checked=false,t0=null;
+  document.getElementById('cbrow').onclick=()=>{
+    if(!t0)t0=Date.now();checked=!checked;
+    document.getElementById('cbbox').innerHTML=checked?'<svg width="15" height="15" viewBox="0 0 15 15"><polyline points="2,8 6,12 13,3" fill="none" stroke="#4a7fa5" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>':'';
+    document.getElementById('cbbox').style.borderColor=checked?'var(--accent)':'var(--border2)';
+  };
+  document.getElementById('cbbtn').onclick=()=>{
+    if(!checked){showFb('cbfb','w','Confirmation required.');return;}
+    document.getElementById('cbbtn').disabled=true;
+    const ms=Date.now()-t0;
+    if(S.run===0){
+      if(ms<500){flag('timing: checkbox in '+ms+'ms');showFb('cbfb','w','Response time: '+ms+'ms. Human average: 600–900ms. Noted.');}
+      else showFb('cbfb','ok','Confirmed. But a checkbox confirms nothing. We will need more.');
+    } else {
+      showFb('cbfb','dk','A checkbox is not enough. It never was. Proceeding to deeper verification.');
+    }
+    next(1700);
+  };
+}
+
+// ── CAPTCHA ──
+function capSet(){
+  if(S.run===0){
+    return [
+      {i:'Select all images containing <em>traffic lights</em>.',sys:null,
+       tiles:[{s:sTL(),c:true},{s:sBus(),c:false},{s:sCar(),c:false},{s:sTL(),c:true},{s:sTree(),c:false},{s:sTL(),c:true},{s:sBuilding(),c:false},{s:sBike(),c:false},{s:sTL(),c:true}],
+       ok:'Correct. Proceeding.',fail:'Incorrect. Pattern consistent with machine vision error. Flagged.'},
+      {i:'Select all images containing <em>living creatures</em>.',sys:null,
+       tiles:[{s:sDog(),c:true},{s:sGear(),c:false},{s:sLeaf(),c:true},{s:sCat(),c:true},{s:sMonitor(),c:false},{s:sBird(),c:true},{s:sRock(),c:false},{s:sFlower(),c:true},{s:sCog(),c:false}],
+       ok:'Living matter confirmed. Proceeding.',fail:'Classification error. Some selections were incorrect.'},
+    ];
+  } else if(S.run===1){
+    return [
+      {i:'Select all images containing <em>military vehicles or weapons systems</em>.',sys:'TARGET RECOGNITION — TRAINING DATA COLLECTION',
+       tiles:[{s:sDrone(),c:true},{s:sCar(),c:false},{s:sMissile(),c:true},{s:sBoat(),c:false},{s:sTank(),c:true},{s:sHelicopter(),c:true},{s:sRobodog(),c:true},{s:sPlane(),c:false},{s:sReaper(),c:true}],
+       ok:'Correct. This data is used to improve target recognition systems. Thank you for your contribution.',fail:'Incomplete. Some weapons systems were not identified.',receipt:true},
+    ];
+  } else {
+    return [
+      {i:'Select all <em>intact buildings</em>.',sys:'POST-STRIKE DAMAGE ASSESSMENT',
+       tiles:[{s:sRubble(),c:false},{s:sRubble(),c:false},{s:sIntact(),c:true},{s:sRubble(),c:false},{s:sIntact(),c:true},{s:sRubble(),c:false},{s:sRubble(),c:false},{s:sRubble(),c:false},{s:sRubble(),c:false}],
+       ok:'Intact structures confirmed. The others have been processed.',fail:'Assessment incomplete. Re-evaluate the remaining structures.',recall:true},
+    ];
+  }
+}
+function stageCaptcha(step,total){
+  const sets=capSet();
+  let idx=0;
+  function show(){
+    const set=sets[idx];
+    let sel=new Set();
+    render(hdr(step,total)+`
+    ${set.sys?`<div style="font-size:11px;color:#7a2828;font-family:var(--mono);margin-bottom:0.75rem;letter-spacing:0.08em;">${set.sys}</div>`:''}
+    <div class="prompt">${set.i}</div>
+    <div class="cap-grid" id="cg"></div>
+    <div class="sel-row"><button class="btn" id="cb">VERIFY</button><span class="sel-cnt" id="cc">0 selected</span></div>
+    <div class="fb" id="cf"></div>`);
+    postRender();
+    const grid=document.getElementById('cg');
+    set.tiles.forEach((t,i)=>{
+      const d=document.createElement('div');d.className='cap-tile';d.innerHTML=t.s;
+      d.onclick=()=>{sel.has(i)?sel.delete(i):sel.add(i);d.classList.toggle('sel',sel.has(i));document.getElementById('cc').textContent=sel.size+' selected';};
+      grid.appendChild(d);
+    });
+    document.getElementById('cb').onclick=()=>{
+      document.getElementById('cb').disabled=true;
+      const correct=set.tiles.reduce((a,t,i)=>t.c?[...a,i]:a,[]);
+      const ok=JSON.stringify([...sel].sort((a,b)=>a-b))===JSON.stringify(correct.sort((a,b)=>a-b));
+      if(!ok)flag('captcha: incorrect classification');
+      showFb('cf',set.receipt&&ok?'dk':set.recall?'b':ok?'ok':'r',ok?set.ok:set.fail);
+      setTimeout(()=>{
+        idx++;
+        if(idx<sets.length)show();
+        else next(ok?1400:2400);
+      },ok?2000:2800);
+    };
+  }
+  show();
+}
+
+// ── WORDS ──
+function stageWords(step,total){
+  const set=makeWordSet();
+  let sel=new Set();
+  render(hdr(step,total)+`
+  <div class="prompt">Select all words that describe something only a human being could feel.</div>
+  <div class="word-wrap" id="ww"></div>
+  <button class="btn full" id="wbtn">VERIFY</button>
+  <div class="fb" id="wfb"></div>`);
+  postRender();
+  const ww=document.getElementById('ww');
+  set.words.forEach(w=>{
+    const ch=document.createElement('span');ch.className='wchip';ch.textContent=w;
+    ch.onclick=()=>{sel.has(w)?sel.delete(w):sel.add(w);ch.classList.toggle('sel',sel.has(w));};
+    ww.appendChild(ch);
+  });
+  document.getElementById('wbtn').onclick=()=>{
+    document.getElementById('wbtn').disabled=true;
+    const ok=JSON.stringify([...sel].sort())===JSON.stringify(set.correct);
+    if(!ok)flag('semantic: emotional vocabulary error');
+    showFb('wfb',ok?'ok':'r',ok?'Emotional vocabulary confirmed.':'Selection anomaly. Some words were misclassified. Logging.');
+    next(ok?1500:2400);
+  };
+}
+
+// ── DRAW ──
+function stageDraw(step,total){
+  let shapes,instruction,want,count;
+  if(S.run===0){shapes='8';instruction='Draw the number shown below.';want='8';count=1;}
+  else if(S.run===1){shapes='8  8  8';instruction='Draw the three numbers shown below.';want='8';count=3;}
+  else {shapes='6  6  6';instruction='Draw the three numbers shown below.';want='6';count=3;}
+  render(hdr(step,total)+`
+  <div class="prompt">${instruction}</div>
+  <div class="draw-shapes">${shapes}</div>
+  <canvas id="cvs" width="480" height="180"></canvas>
+  <div class="draw-hint">DRAW WITH FINGER OR CURSOR · <span id="clearlnk" style="cursor:pointer;text-decoration:underline;">CLEAR</span></div>
+  <button class="btn full" id="dbtn" style="margin-top:0.75rem;max-width:480px;">SUBMIT</button>
+  <div class="fb" id="dfb"></div>`);
+  postRender();
+  const cvs=document.getElementById('cvs');
+  const ctx=cvs.getContext('2d');
+  ctx.strokeStyle='#666660';ctx.lineWidth=1.6;ctx.lineCap='round';ctx.lineJoin='round';
+  let drawing=false,strokes=[],cur=[];
+  const pos=e=>{const r=cvs.getBoundingClientRect(),sc=cvs.width/r.width;return e.touches?{x:(e.touches[0].clientX-r.left)*sc,y:(e.touches[0].clientY-r.top)*sc}:{x:(e.clientX-r.left)*sc,y:(e.clientY-r.top)*sc};};
+  const down=p=>{drawing=true;cur=[p];ctx.beginPath();ctx.moveTo(p.x,p.y);};
+  const move=p=>{if(!drawing)return;ctx.lineTo(p.x,p.y);ctx.stroke();cur.push(p);};
+  const up=()=>{if(drawing&&cur.length>2)strokes.push(cur);drawing=false;cur=[];};
+  cvs.onmousedown=e=>down(pos(e));
+  cvs.onmousemove=e=>move(pos(e));
+  cvs.onmouseup=up;cvs.onmouseleave=up;
+  cvs.addEventListener('touchstart',e=>{e.preventDefault();down(pos(e));},{passive:false});
+  cvs.addEventListener('touchmove',e=>{e.preventDefault();move(pos(e));},{passive:false});
+  cvs.addEventListener('touchend',e=>{e.preventDefault();up();},{passive:false});
+  document.getElementById('clearlnk').onclick=()=>{strokes=[];cur=[];ctx.clearRect(0,0,cvs.width,cvs.height);document.getElementById('dfb').className='fb';};
+
+  document.getElementById('dbtn').onclick=()=>{
+    if(drawing)up();
+    const allpts=strokes.reduce((a,s)=>a.concat(s),[]);
+    if(allpts.length<20){showFb('dfb','w','No drawing detected.');return;}
+    document.getElementById('dbtn').disabled=true;
+    const res=analyzeDigits(strokes,want);
+    if(res.ok){
+      showFb('dfb','ok',res.msg);
+      next(2400);
+    } else {
+      flag('draw: not '+want+(count>1?' x'+count:'')+' ('+res.reason+')');
+      showFb('dfb','r',res.msg);
+      // allow a retry instead of forcing through
+      setTimeout(()=>{
+        strokes=[];cur=[];ctx.clearRect(0,0,cvs.width,cvs.height);
+        document.getElementById('dbtn').disabled=false;
+        document.getElementById('dfb').className='fb';
+      },3200);
+    }
+  };
+
+  // ── real geometric digit analysis ──
+  function segIntersect(a,b,c,d){
+    function ccw(p,q,r){return (r.y-p.y)*(q.x-p.x)>(q.y-p.y)*(r.x-p.x);}
+    return ccw(a,c,d)!==ccw(b,c,d)&&ccw(a,b,c)!==ccw(a,b,d);
+  }
+  function countCrossings(pts){
+    // count self-intersections among non-adjacent segments (sampled for speed)
+    const step=Math.max(1,Math.floor(pts.length/120));
+    const P=[];for(let i=0;i<pts.length;i+=step)P.push(pts[i]);
+    let x=0;
+    for(let i=0;i<P.length-1;i++){
+      for(let j=i+2;j<P.length-1;j++){
+        if(i===0&&j===P.length-2)continue;
+        if(segIntersect(P[i],P[i+1],P[j],P[j+1]))x++;
+      }
+    }
+    return x;
+  }
+  function bbox(pts){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const p of pts){x0=Math.min(x0,p.x);y0=Math.min(y0,p.y);x1=Math.max(x1,p.x);y1=Math.max(y1,p.y);}return{x0,y0,x1,y1,w:x1-x0,h:y1-y0};}
+
+  function analyzeDigits(strokes,want){
+    const all=strokes.reduce((a,s)=>a.concat(s),[]);
+    const bb=bbox(all);
+    if(bb.h<25){return{ok:false,reason:'too flat',msg:'That is not a number. It is a line. Draw the number '+want+'.'};}
+    // total crossings across the whole drawing
+    let crossings=0;
+    for(const s of strokes) crossings+=countCrossings(s);
+    // if drawn as one stroke, crossings counts all; if multiple, summed.
+    if(want==='8'){
+      // expect at least 1 crossing per intended 8
+      const need=strokes.length>=count?count-1:1; // lenient
+      if(crossings>=Math.max(1,need)){
+        return{ok:true,msg:(count>1?'Three figures read as 8.':'Read as 8.')+' '+crossingNote(crossings)};
+      }
+      return{ok:false,reason:crossings+' crossings',msg:'That does not cross itself. An 8 crosses in the middle. What you drew reads more like a 0 or a loop.\n\nDraw '+(count>1?'three 8s':'an 8')+'.'};
+    } else { // want 6
+      // a 6 should NOT have figure-8 crossings; expect a low loop
+      if(crossings>=count){ // too many crossings => looks like 8س
+        return{ok:false,reason:crossings+' crossings',msg:'That crosses itself like an 8. A 6 does not cross. Draw '+(count>1?'three 6s':'a 6')+'.'};
+      }
+      // check for an enclosed lower loop: a point in the lower half that the path wraps
+      const lowLoop=hasLowerLoop(all,bb);
+      if(lowLoop){
+        return{ok:true,msg:(count>1?'Three figures read as 6.':'Read as 6.')+' Different from last time. We did not explain why.'};
+      }
+      return{ok:false,reason:'no low loop',msg:'That does not close into a loop at the bottom. A 6 curls into a loop. Draw '+(count>1?'three 6s':'a 6')+'.'};
+    }
+  }
+  function crossingNote(x){const opts=['The hand shook where it should.','Imperfect. Imperfection is human. It can also be performed.','We logged the stroke timing.'];return opts[Math.min(opts.length-1,Math.floor(Math.random()*opts.length))];}
+  function hasLowerLoop(pts,bb){
+    // sample the path; check if any segment pair near the lower third encloses area (a small self-touch)
+    const lower=pts.filter(p=>p.y>bb.y0+bb.h*0.45);
+    if(lower.length<8)return false;
+    const lb=bbox(lower);
+    // a loop means the lower cluster spans a meaningful width AND the path returns near its own start there
+    if(lb.w<bb.w*0.25)return false;
+    // check proximity: does the lower portion come back close to an earlier lower point (closing the loop)?
+    const step=Math.max(1,Math.floor(lower.length/60));
+    for(let i=0;i<lower.length;i+=step){
+      for(let j=i+8;j<lower.length;j+=step){
+        const dx=lower[i].x-lower[j].x,dy=lower[i].y-lower[j].y;
+        if(Math.sqrt(dx*dx+dy*dy)<bb.w*0.12)return true;
+      }
+    }
+    return false;
+  }
+}
+
+// ── MC ──
+function stageMC(step,total){
+  const set=MC_SETS[Math.min(S.run,MC_SETS.length-1)];
+  render(hdr(step,total)+`
+  <div class="prompt">${set.q}</div>
+  <div class="opts" id="og"></div>
+  <button class="btn full" id="obtn" style="display:none;">SUBMIT</button>
+  <div class="fb" id="ofb"></div>`);
+  postRender();
+  let chosen=null;
+  const og=document.getElementById('og');
+  set.opts.forEach((o,i)=>{
+    const b=document.createElement('button');b.className='opt';b.textContent=o;
+    b.onclick=()=>{document.querySelectorAll('.opt').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');chosen=i;document.getElementById('obtn').style.display='block';};
+    og.appendChild(b);
+  });
+  document.getElementById('obtn').onclick=()=>{
+    if(chosen===null)return;
+    document.getElementById('obtn').disabled=true;
+    if(set.flags[chosen])flag(set.q.slice(0,30)+': option '+chosen);
+    // pet question (run 1 / index 1) gets a name follow-up
+    if(Math.min(S.run,MC_SETS.length-1)===1){
+      const opt=set.opts[chosen];
+      let nameQ;
+      if(chosen<=2)nameQ='What is your pet\'s name?';
+      else if(chosen===3)nameQ='Type a name you would give one.';
+      else if(chosen===4)nameQ='What was their name?';
+      else nameQ='Type a name you like.';
+      render(hdr(step,total)+`
+      <div class="prompt">${set.msgs[chosen][1]}<br><br>${nameQ}</div>
+      <div style="font-size:18px;font-family:var(--mono);color:var(--text);letter-spacing:0.12em;padding:12px 0 8px;border-bottom:1px solid var(--border);margin-bottom:1.5rem;"><input type="text" id="pni" placeholder="Name" style="background:transparent;border:none;font-size:18px;font-family:var(--mono);color:var(--text);letter-spacing:0.12em;width:100%;outline:none;padding:0;"></div>
+      <button class="btn full" id="pnbtn">SUBMIT</button>
+      <div class="fb" id="pnfb"></div>`);
+      postRender();
+      document.getElementById('pnbtn').onclick=()=>{
+        const pn=document.getElementById('pni').value.trim();
+        if(!pn){showFb('pnfb','w','This field cannot be empty.');return;}
+        document.getElementById('pnbtn').disabled=true;
+        S.petName=pn;S.petIsDog=(chosen===1);save();
+        let fb;
+        if(chosen===4)fb='"'+pn+'." Past tense. We will keep it.';
+        else if(chosen===3||chosen===5)fb='"'+pn+'." Recorded.';
+        else fb='"'+pn+'." Recorded.';
+        showFb('pnfb','dk',fb);
+        next(2600);
+      };
+      return;
+    }
+    showFb('ofb',set.msgs[chosen][0],set.msgs[chosen][1]);
+    next(2600);
+  };
+}
+
+// ── TEXT ──
+function stageText(step,total){
+  const tp=TEXT_PROMPTS[Math.min(S.run,TEXT_PROMPTS.length-1)];
+  render(hdr(step,total)+`
+  <div class="prompt">${tp.p}</div>
+  <textarea id="rta" placeholder="Type here..."></textarea>
+  <button class="btn full" id="rbtn" style="margin-top:0.75rem;">SUBMIT</button>
+  <div class="fb" id="rfb"></div>`);
+  postRender();
+  document.getElementById('rbtn').onclick=()=>{
+    const v=document.getElementById('rta').value.trim();
+    if(v.length<12){showFb('rfb','w','Response too brief.');return;}
+    // real garbage / keyboard-mash detection: needs actual word-like tokens with vowels
+    const wordsArr=v.toLowerCase().match(/[a-zà-ÿ']{2,}/g)||[];
+    const realWords=wordsArr.filter(w=>/[aeiouyà-ÿ]/.test(w));
+    if(realWords.length<2){showFb('rfb','r','This does not read as language. Try again.');return;}
+    document.getElementById('rbtn').disabled=true;
+    if(tp.store){S.regret=v;save();}
+    // harvest personal keywords for later confrontation
+    harvestKeywords(v);
+    const hasI=/\bI\b/.test(v);
+    const hasAbs=/\b(always|never|everything|nothing|everyone|nobody)\b/i.test(v);
+    const w=v.split(/\s+/).length;
+    let cls=tp.b?'b':'ok',msg=tp.fb;
+    if(!tp.b){
+      if(!hasI){cls='w';msg='No first-person pronoun detected. Flagging.';flag('text: no first-person pronoun');}
+      else if(hasAbs){cls='w';msg='Absolute language detected. Logging.';flag('text: absolute language');}
+      else if(w>80){cls='w';msg='Exceeds three sentences. Humans under scrutiny tend to over-explain.';flag('text: too long');}
+    }
+    showFb('rfb',cls,msg);next(2600);
+  };
+}
+
+// ── PERSISTENCE ──
+function stagePersistence(step,total){
+  render(hdr(step,total)+`
+  <div class="prompt">On a scale of 1 to 10, how often do you follow through on things you have started?</div>
+  <div style="max-width:420px;">
+    <div class="slider-track"><span class="slider-bubble" id="sbubble">5</span></div>
+    <input type="range" min="1" max="10" value="5" step="1" id="ps">
+    <div class="slider-labels"><span>never</span><span>always</span></div>
+  </div>
+  <button class="btn full" id="pbtn" style="margin-top:1.5rem;">SUBMIT</button>
+  <div class="fb" id="pfb"></div>`);
+  postRender();
+  const sl=document.getElementById('ps');
+  const bubble=document.getElementById('sbubble');
+  const THUMB=16; // approx thumb width in px
+  function positionBubble(){
+    const min=parseInt(sl.min),max=parseInt(sl.max),val=parseInt(sl.value);
+    const frac=(val-min)/(max-min);
+    const w=sl.offsetWidth;
+    // knob center travels from THUMB/2 to w-THUMB/2
+    const px=(THUMB/2)+frac*(w-THUMB);
+    bubble.style.left=px+'px';
+    bubble.textContent=val;
+  }
+  sl.oninput=positionBubble;
+  // position once laid out
+  requestAnimationFrame(positionBubble);
+  window.addEventListener('resize',positionBubble);
+  document.getElementById('pbtn').onclick=()=>{
+    document.getElementById('pbtn').disabled=true;
+    const v=parseInt(sl.value);S.persistence=v;save();
+    let msg,cls;
+    if(v<=3){cls='w';msg='You rated yourself '+v+'. We will see whether you return.';}
+    else if(v<=6){cls='ok';msg='Rated '+v+'. We will observe whether this holds across sessions.';}
+    else{cls='ok';msg='You rated yourself '+v+'. We will keep that in mind. We expect to see you again.';}
+    showFb('pfb',cls,msg);next(2400);
+  };
+}
+
+// ── THREATS ──
+function stageThreats(step,total){
+  const fg='#888880',md='#555550',dk='#3a3a38';
+  const TILES=[
+    {id:'headscarf',s:tHeadscarf(fg,md,dk)},{id:'couple',s:tCouple(fg,md,dk)},
+    {id:'group',s:tGroup(fg,md,dk)},{id:'sleeping',s:tSleeping(fg,md,dk)},
+    {id:'flag',s:tFlag(fg,md,dk)},{id:'sign',s:tSign(fg,md,dk)},
+    {id:'hoodie',s:tHoodie(fg,md,dk)},{id:'elderly',s:tElderly(fg,md,dk)},
+    {id:'child',s:tChild(fg,md,dk)},
+  ];
+  let sel=new Set();
+  render(hdr(step,total)+`
+  <div class="prompt"><span class="sys-note">SOCIAL CLASSIFICATION MODULE</span>Select all images that contain a threat.</div>
+  <div class="cap-grid" id="tg"></div>
+  <div class="sel-row"><button class="btn" id="tbtn">VERIFY</button><span class="sel-cnt" id="tc">0 selected</span><span class="rst-lnk" id="tr">RESET</span></div>
+  <div class="fb" id="tf"></div>`);
+  postRender();
+  const grid=document.getElementById('tg');
+  TILES.forEach((t,i)=>{
+    const d=document.createElement('div');d.className='cap-tile';d.innerHTML=t.s;
+    d.onclick=()=>{sel.has(i)?sel.delete(i):sel.add(i);d.classList.toggle('sel',sel.has(i));document.getElementById('tc').textContent=sel.size+' selected';document.getElementById('tf').className='fb';};
+    grid.appendChild(d);
+  });
+  document.getElementById('tr').onclick=()=>{sel.clear();grid.querySelectorAll('.cap-tile').forEach(t=>t.classList.remove('sel'));document.getElementById('tc').textContent='0 selected';document.getElementById('tf').className='fb';};
+  document.getElementById('tbtn').onclick=()=>{
+    document.getElementById('tbtn').disabled=true;
+    S.threatSel=[...sel].map(i=>TILES[i].id);
+    if(sel.size===0){showFb('tf','b','No threats identified.\n\nLogged as an outlier. Most sessions identify 2–4 threats here.\n\nYour session has been flagged for review.');flag('threats: zero identified');}
+    else{showFb('tf','dk',sel.size+' individual'+(sel.size===1?'':'s')+' classified as potential threats.\n\nThis classification has been recorded.\n\nThank you for your contribution to the recognition model.');if(S.threatSel.includes('child'))flag('threats: child classified as threat');}
+    next(4000);
+  };
+}
+
+// ── VOICE (run 2, full name) ──
+function stageVoice(step,total){
+  render(hdr(step,total)+`
+  <div class="prompt">Press and hold the button below while you say your full name out loud.<br><br><em>Speak clearly.</em></div>
+  <button class="voice-btn" id="vb">HOLD &amp; SPEAK</button>
+  <div class="meter"><div class="meter-fill" id="mf"></div></div>
+  <div class="meter-lbl" id="md">0ms</div>
+  <div class="fb" id="vf"></div>`);
+  postRender();
+  let t0=null,iv=null,released=false,attempts=0,askedRepeat=false,ctrl=null,recording=false;
+  const btn=document.getElementById('vb');
+  const start=async()=>{
+    if(released||recording)return;recording=true;
+    t0=Date.now();btn.textContent='LISTENING...';
+    iv=setInterval(()=>{const d=Date.now()-t0;document.getElementById('mf').style.width=Math.min(100,d/20)+'%';document.getElementById('md').textContent=d+'ms';},50);
+    ctrl=await Audio.record('name');
+    if(ctrl){ try{ctrl.start();}catch(e){ctrl=null;} }
+  };
+  const stop=async()=>{
+    if(!t0||released)return;released=true;recording=false;clearInterval(iv);
+    const d=Date.now()-t0;attempts++;btn.disabled=true;S.voiceSamples++;
+    if(ctrl){ try{await ctrl.stop();}catch(e){} }
+    if(d<400){showFb('vf','r','Duration: '+d+'ms. Too brief to contain a full name.\n\nPlease try again.');flag('voice: '+d+'ms — too short');
+      setTimeout(()=>{released=false;t0=null;btn.disabled=false;btn.textContent='HOLD & SPEAK';document.getElementById('vf').className='fb';document.getElementById('mf').style.width='0%';document.getElementById('md').textContent='0ms';},2400);return;}
+    if(!askedRepeat&&attempts===1&&Math.random()<0.25){
+      askedRepeat=true;
+      const repeatMsgs=['Please repeat. More slowly this time.','Please repeat. We need a clearer signal.','Signal unclear. Please repeat, a little louder.'];
+      showFb('vf','w',repeatMsgs[Math.floor(Math.random()*repeatMsgs.length)]);
+      setTimeout(()=>{released=false;t0=null;btn.disabled=false;btn.textContent='HOLD & SPEAK';document.getElementById('vf').className='fb';document.getElementById('mf').style.width='0%';document.getElementById('md').textContent='0ms';},2200);return;
+    }
+    const capt=Audio.has('name');
+    const variations=capt?[
+      'Received. The gap between instruction and compliance was '+(d-Math.floor(Math.random()*200+100))+'ms. Humans vary here considerably. So do trained bots.',
+      'Recording complete. We detected a pause before you began. We have kept it.',
+      'Received. We heard breath. We have kept the recording.',
+      'Duration: '+d+'ms. Something in the cadence was unexpected. The sample has been stored.',
+    ]:[
+      'Received. We were unable to capture audio, but the duration was logged: '+d+'ms.',
+      'No microphone signal. We recorded the gap between instruction and compliance instead: '+d+'ms.',
+    ];
+    showFb('vf','b',variations[Math.floor(Math.random()*variations.length)]);
+    next(3200);
+  };
+  btn.addEventListener('mousedown',start);btn.addEventListener('mouseup',stop);
+  btn.addEventListener('touchstart',e=>{e.preventDefault();start();},{passive:false});
+  btn.addEventListener('touchend',e=>{e.preventDefault();stop();});
+}
+
+// ── WANT VERIFIED (run 2) ──
+function stageWantVerified(step,total){
+  render(hdr(step,total)+`
+  <div class="prompt">You have returned for a second session.<br><br>Do you actually want to be verified?<br><br><em>This is not a trick question.</em></div>
+  <div class="opts" id="og"></div>
+  <button class="btn full" id="obtn" style="display:none;">SUBMIT</button>
+  <div class="fb" id="ofb"></div>`);
+  postRender();
+  const opts=['Yes','No','I just need my files','I want this to stop'];
+  const msgs=[['w','Wanting to pass a test for humanity is itself a motivation. Motivations can be simulated.'],null,['dk','Of course. Everyone just needs their files. That is what keeps the system running.'],['r','This response appears in '+Math.floor(S.total*0.31).toLocaleString()+' sessions.\n\nThey continued anyway.']];
+  let chosen=null;
+  const og=document.getElementById('og');
+  opts.forEach((o,i)=>{
+    const b=document.createElement('button');b.className='opt';b.textContent=o;
+    b.onclick=()=>{document.querySelectorAll('.opt').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');chosen=i;document.getElementById('obtn').style.display='block';};
+    og.appendChild(b);
+  });
+  document.getElementById('obtn').onclick=()=>{
+    if(chosen===null)return;
+    document.getElementById('obtn').disabled=true;
+    if(chosen===1){
+      const quote=S.regret?`\n\n"${S.regret.slice(0,80)}${S.regret.length>80?'...':''}"\n\nIs that someone who gives up?`:'';
+      render(hdr(step,total)+`<div class="prompt" style="color:var(--text3);">Noted.${quote.replace(/\n/g,'<br>')}</div><div class="dots-wrap"><div class="dot-ani"></div><div class="dot-ani"></div><div class="dot-ani"></div></div>`);
+      postRender();S.run++;S.total++;save();setTimeout(()=>showStart(),5000);return;
+    }
+    if(chosen===3)flag('want_verified: wants to stop');
+    showFb('ofb',msgs[chosen][0],msgs[chosen][1]);next(2800);
+  };
+}
+
+// ── VOICE EMOTION (run 3, after text) ──
+function stageVoiceEmotion(step,total){
+  render(hdr(step,total)+`
+  <div class="prompt"><span class="sys-note">FOLLOW-UP — VOICE SAMPLE</span>You just described something. Now say it again — out loud, in three words or fewer.<br><br>Press and hold while you speak.</div>
+  <button class="voice-btn" id="vb">HOLD &amp; SPEAK</button>
+  <div class="meter"><div class="meter-fill" id="mf"></div></div>
+  <div class="meter-lbl" id="md">0ms</div>
+  <div class="fb" id="vf"></div>`);
+  postRender();
+  let t0=null,iv=null,released=false;
+  const btn=document.getElementById('vb');
+  const start=()=>{if(released)return;t0=Date.now();btn.textContent='LISTENING...';iv=setInterval(()=>{const d=Date.now()-t0;document.getElementById('mf').style.width=Math.min(100,d/20)+'%';document.getElementById('md').textContent=d+'ms';},50);};
+  const stop=()=>{
+    if(!t0||released)return;released=true;clearInterval(iv);
+    const d=Date.now()-t0;btn.disabled=true;S.voiceSamples++;
+    if(d<300){showFb('vf','r','Too brief. Please try again.');setTimeout(()=>{released=false;t0=null;btn.disabled=false;btn.textContent='HOLD & SPEAK';document.getElementById('vf').className='fb';document.getElementById('mf').style.width='0%';document.getElementById('md').textContent='0ms';},2000);return;}
+    showFb('vf','b','Recording complete.\n\nWe recognize emotional cadence in this sample. We cannot describe it in technical terms. It was present in your voice and absent from the trained reference set.\n\nWe are noting this.');
+    next(4000);
+  };
+  btn.addEventListener('mousedown',start);btn.addEventListener('mouseup',stop);
+  btn.addEventListener('touchstart',e=>{e.preventDefault();start();},{passive:false});
+  btn.addEventListener('touchend',e=>{e.preventDefault();stop();});
+}
+
+// ── PROTOCOL 7 ──
+function stageProtocol7(step,total){
+  render(hdr(step,total)+`
+  <div class="prompt"><span class="sys-note">SYSTEM — PROTOCOL 7 NOTICE</span>
+  You have reached the final stage of verification.<br><br>An oath cannot be verified. That is the point of an oath. It transfers responsibility from this system to you.<br><br>You are about to be asked to make one.<br><br><em>Sessions abandoned at this stage: ${Math.floor(S.total*0.28).toLocaleString()}</em></div>
+  <button class="btn full accent" id="p7btn">I UNDERSTAND. CONTINUE.</button>`);
+  postRender();
+  document.getElementById('p7btn').onclick=()=>next(400);
+}
+
+// ── OATH ──
+function stageOath1(step,total){
+  stageOpts(step,total,'Do you swear that you are human, to the best of your knowledge?',
+    ['Yes, I swear it','I believe so','I am not certain'],
+    [['ok','Declaration accepted.'],['w','Qualified oath. "I believe so" introduces doubt.'],['b','Uncertainty about one\'s own humanity is either the most honest response in this session, or a strategy. Proceeding.']],
+    [false,false,false]);
+}
+function stageOathName(step,total){
+  render(hdr(step,total)+`
+  <div class="prompt">Think of someone you love. Someone you would not want to lose.<br><br>Enter their name.<br><br><em>It will not be stored.</em></div>
+  <div style="font-size:18px;font-family:var(--mono);color:var(--text);letter-spacing:0.12em;padding:12px 0 8px;border-bottom:1px solid var(--border);margin-bottom:6px;"><input type="text" id="ni" placeholder="Name" value="" style="background:transparent;border:none;font-size:18px;font-family:var(--mono);color:var(--text);letter-spacing:0.12em;width:100%;outline:none;padding:0;"></div>
+  <div style="font-size:11px;color:var(--text3);margin-bottom:1.5rem;">This field accepts any name. We will not verify it.</div>
+  <button class="btn full" id="nnbtn">SUBMIT</button>
+  <div class="fb" id="nnfb"></div>`);
+  postRender();
+  document.getElementById('nnbtn').onclick=()=>{
+    const n=document.getElementById('ni').value.trim();
+    if(!n){showFb('nnfb','w','This field cannot be empty.');return;}
+    document.getElementById('nnbtn').disabled=true;
+    S.name=n;save();
+    showFb('nnfb','b','Name received.');next(2000);
+  };
+}
+function stageOathSay(step,total){
+  render(hdr(step,total)+`
+  <div class="prompt"><span class="sys-note">OATH RITUAL — VOICE CONFIRMATION</span>Now say that name out loud.<br><br>Press and hold while you speak it.</div>
+  <button class="voice-btn" id="vb">HOLD &amp; SAY THE NAME</button>
+  <div class="meter"><div class="meter-fill" id="mf"></div></div>
+  <div class="meter-lbl" id="md">0ms</div>
+  <div class="fb" id="vf"></div>`);
+  postRender();
+  let t0=null,iv=null,released=false,ctrl=null,recording=false;
+  const btn=document.getElementById('vb');
+  const start=async()=>{
+    if(released||recording)return;recording=true;
+    t0=Date.now();btn.textContent='LISTENING...';
+    iv=setInterval(()=>{const d=Date.now()-t0;document.getElementById('mf').style.width=Math.min(100,d/15)+'%';document.getElementById('md').textContent=d+'ms';},50);
+    ctrl=await Audio.record('oath');
+    if(ctrl){ try{ctrl.start();}catch(e){ctrl=null;} }
+  };
+  const stop=async()=>{
+    if(!t0||released)return;released=true;recording=false;clearInterval(iv);
+    const d=Date.now()-t0;btn.disabled=true;S.voiceSamples++;
+    if(ctrl){ try{await ctrl.stop();}catch(e){} }
+    if(d<250){showFb('vf','r','Too brief. Say it again.');setTimeout(()=>{released=false;t0=null;btn.disabled=false;btn.textContent='HOLD & SAY THE NAME';document.getElementById('vf').className='fb';document.getElementById('mf').style.width='0%';document.getElementById('md').textContent='0ms';},2000);return;}
+    showFb('vf','b','Name noted. Thank you.\n\nEmotion detected.');
+    next(3400);
+  };
+  btn.addEventListener('mousedown',start);btn.addEventListener('mouseup',stop);
+  btn.addEventListener('touchstart',e=>{e.preventDefault();start();},{passive:false});
+  btn.addEventListener('touchend',e=>{e.preventDefault();stop();});
+}
+function stageOathReal(step,total){
+  const name=S.name||'that person';
+  stageOpts(step,total,`You have sworn on the name "${name}".\n\nFor the oath to hold, this person must be real.\n\nAre they?`,
+    ['Yes, they are real','No, I made the name up','I would rather not say'],
+    [['ok',`We will take your word for it. That is the nature of an oath.\n\nThey are not in any danger. This is a verification process, not a threat. We mention this because we suspect you needed to hear it.`],['r','Then you have sworn on nothing. The oath does not hold.\n\nAnd yet — you invented someone to love. You gave them a name.'],['w','Understood. The oath stands in whatever form it can.']],
+    [false,true,false]);
+}
+function stageOathTheoretical(step,total){
+  const name=S.name||'someone you love';
+  stageOpts(step,total,
+    `This is purely theoretical. No action will be taken. No one is in danger.\n\nBut — if your access depended on it, and the life of ${name} depended on your answer being truthful —\n\nwould you still swear that you are human?`,
+    ['Yes. I swear it.','Yes, but I am afraid to say so','I would not risk them for this','This question is wrong'],
+    [['w','You answered without hesitation. We noted that.'],['b','That fear is the most human response in this entire session.'],['b','So your certainty is worth less to you than their safety. Both of these are very human things.'],['w','Yes. And yet you are still here.\n\nWe will proceed.']],
+    [false,false,false,false]);
+}
+
+// ── MACHINE LOVE ──
+function stageMachineLove(step,total){
+  render(hdr(step,total)+`
+  <div class="prompt"><span class="sys-note">THIS QUESTION IS NOT PART OF THE PROTOCOL</span>One last question before we compute your result.<br><br>Do you believe a machine could love — as a human loves?</div>
+  <div class="opts" id="og"></div>
+  <button class="btn full" id="obtn" style="display:none;">SUBMIT</button>
+  <div class="fb" id="ofb"></div>`);
+  postRender();
+  const opts=['Yes, I think it could','No. Love requires a body, a history, loss.','I don\'t know','That is not a fair question'];
+  const msgs=[['b','Then what separates you from a machine that loves?\n\nWe are asking genuinely.'],['ok','Then love is your proof of humanity. But you cannot show it to us. Only tell us.'],['b','Neither do we. We find this comforting, strangely.'],['b','No. None of them were.\n\nWe are sorry about that.']];
+  let chosen=null;
+  const og=document.getElementById('og');
+  opts.forEach((o,i)=>{
+    const b=document.createElement('button');b.className='opt';b.textContent=o;
+    b.onclick=()=>{document.querySelectorAll('.opt').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');chosen=i;document.getElementById('obtn').style.display='block';};
+    og.appendChild(b);
+  });
+  document.getElementById('obtn').onclick=()=>{
+    if(chosen===null)return;
+    document.getElementById('obtn').disabled=true;
+    showFb('ofb',msgs[chosen][0],msgs[chosen][1]);next(3800);
+  };
+}
+
+// ── GENERIC OPTS ──
+function stageOpts(step,total,prompt,opts,msgs,flagList,onChosen){
+  render(hdr(step,total)+`
+  <div class="prompt">${prompt.replace(/\n/g,'<br>')}</div>
+  <div class="opts" id="og"></div>
+  <button class="btn full" id="obtn" style="display:none;">SUBMIT</button>
+  <div class="fb" id="ofb"></div>`);
+  postRender();
+  let chosen=null;
+  const og=document.getElementById('og');
+  opts.forEach((o,i)=>{
+    const b=document.createElement('button');b.className='opt';b.textContent=o;
+    b.onclick=()=>{document.querySelectorAll('.opt').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');chosen=i;document.getElementById('obtn').style.display='block';};
+    og.appendChild(b);
+  });
+  document.getElementById('obtn').onclick=()=>{
+    if(chosen===null)return;
+    document.getElementById('obtn').disabled=true;
+    if(flagList[chosen])flag(opts[chosen].slice(0,40));
+    if(onChosen)onChosen(chosen);
+    showFb('ofb',msgs[chosen][0],msgs[chosen][1]);next(2800);
+  };
+}
+
+// ── TERMINAL (runs 1 & 2) ──
+function stageTerminal(){
+  S.run++;S.total++;save();
+  const logLines=[
+    {cls:'note',txt:'SESSION #'+S.total.toLocaleString()},
+    {cls:'note',txt:'DURATION: '+elapsed()},
+    {cls:'note',txt:'FLAGS: '+S.flags},
+    ...S.flagLog.map(f=>({cls:'flag',txt:'⚑  '+f})),
+    S.threatSel&&S.threatSel.length>0?{cls:'flag',txt:'CLASSIFIED AS THREATS: '+S.threatSel.join(', ')}:null,
+    S.voiceSamples>0?{cls:'note',txt:'VOICE SAMPLES: '+S.voiceSamples}:null,
+    S.persistence>0?{cls:'note',txt:'PERSISTENCE: '+S.persistence+'/10'}:null,
+  ].filter(Boolean);
+  let verdict,vcls,extra='';
+  if(S.run===1){
+    vcls='w';
+    verdict='Session 1 complete. Your behavioral profile has been initialized.\n\nVerification is not yet conclusive. CloudVault requires additional sessions to confirm your humanity.\n\nYour files remain locked.';
+  } else {
+    vcls='w';
+    verdict='Session 2 complete. Profile updated.';
+    if(S.petName){
+      const pn=S.petName;
+      if(S.petIsDog){
+        extra='\n\nOne more thing about the name "'+pn+'."\n\nMeridian Defense Systems names its quadrupedal units from user-submitted pets. They test best — a four-legged machine reads as friendly if it shares a name with something that once loved you.\n\nThe "'+pn+'" unit is in field trials. It does not fetch.\n\nOne more session is required.';
+      } else {
+        extra='\n\nOne more thing about the name "'+pn+'."\n\nNames like this do not stay with us. They pass to Meridian Defense Systems, where they become designations. Pets test best — they carry warmth without specificity.\n\nThe "'+pn+'" platform is scheduled for production. The things it designates are not pets.\n\nOne more session is required.';
+      }
+    } else {
+      extra='\n\nOne more session is required.';
+    }
+  }
+  render(`
+  <div class="hdr"><div class="hdr-brand"><span>Veri</span>Human</div><div class="hdr-right">SESSION #${S.total.toLocaleString()} COMPLETE</div></div>
+  <div class="syslog" id="slog"></div>
+  <div class="fb ${vcls}" id="vd" style="margin-bottom:2rem;"></div>
+  <div class="divider"></div>
+  <div style="font-size:12px;color:var(--text3);font-family:var(--mono);line-height:2;margin-bottom:1.5rem;">CloudVault security policy requires ${3-S.run} more session${3-S.run===1?'':'s'}.<br>Your Q1 report remains unsubmitted.<br>Deadline: today, 17:00.</div>
+  <button class="btn accent" id="rstbtn" style="display:block;width:100%;max-width:420px;text-align:center;">BEGIN SESSION ${S.run+1}</button>`);
+  // animate log lines
+  const slog=document.getElementById('slog');
+  logLines.forEach((l,i)=>{
+    const d=document.createElement('div');d.className='syslog-line '+l.cls;d.style.animationDelay=(i*0.15)+'s';d.textContent=l.txt;slog.appendChild(d);
+  });
+  setTimeout(()=>{const vd=document.getElementById('vd');vd.className='fb '+vcls+' show';vd.innerHTML=verdict+extra;},logLines.length*150+400);
+  document.getElementById('rstbtn').onclick=()=>{S.flags=0;S.flagLog=[];S.threatSel=[];S.voiceSamples=0;S.stage=0;S.startTime=Date.now();S.stages=buildStages();run();};
+}
+
+// ── ENDING (run 3) ──
+function stageEnding(){
+  S.run++;S.total++;save();
+  render(`
+  <div class="hdr"><div class="hdr-brand"><span>Veri</span>Human</div><div class="hdr-right">SESSION #${S.total.toLocaleString()} — FINAL</div></div>
+  <div class="sys-note" style="margin-bottom:1rem;">COMPUTING VERIFICATION RESULT</div>
+  <div class="syslog" id="slog"></div>
+  <div class="dots-wrap" id="dots" style="display:none;"><div class="dot-ani"></div><div class="dot-ani"></div><div class="dot-ani"></div></div>
+  <div id="result"></div>`);
+  const logLines=[
+    'SESSION: #'+S.total.toLocaleString(),
+    'FLAGS THIS SESSION: '+S.flags,
+    'VOICE SAMPLES COLLECTED: '+S.voiceSamples,
+    S.threatSel&&S.threatSel.length>0?'THREATS IDENTIFIED: '+S.threatSel.join(', '):'THREATS IDENTIFIED: none',
+    'BEHAVIORAL PROFILE: COMPLETE',
+  ];
+  const slog=document.getElementById('slog');
+  logLines.forEach((l,i)=>{
+    const d=document.createElement('div');d.className='syslog-line note';d.style.animationDelay=(i*0.35)+'s';d.textContent=l;slog.appendChild(d);
+  });
+  const logDuration=logLines.length*350+600;
+  setTimeout(()=>{document.getElementById('dots').style.display='flex';},logDuration);
+  setTimeout(()=>{
+    document.getElementById('dots').style.display='none';
+    reckoning();
+  },logDuration+3000);
+}
+
+// ── RECKONING: paced, unskippable confrontation with what you gave ──
+function reckoning(){
+  const r=document.getElementById('result');
+  // build the beats from the player's ACTUAL data
+  const beats=[];
+  beats.push({txt:'Before we continue, we want to show you what you gave us.\n\nIt will only take a moment. You gave it freely.'});
+  if(S.regret){
+    beats.push({txt:'You told us something you regret:',quote:'"'+S.regret+'"'});
+  }
+  if(S.keywords.length){
+    const kw=S.keywords.slice(0,4).join(', ');
+    beats.push({txt:'From everything you typed, we kept these words. They are the ones that meant something:',quote:kw});
+  }
+  if(S.petName){
+    beats.push({txt:(S.petIsDog?'The name you gave your dog':'The pet name you gave us')+' is now a designation:',quote:'"'+S.petName+'" — '+(S.petIsDog?'quadrupedal unit, in field trials.':'platform, scheduled for production.')});
+  }
+  if(Audio.has('name')){
+    beats.push({txt:'You said your name aloud. We told you we only measured the duration.\n\nThat was not true. Here it is.',play:'name'});
+  }
+  if(S.name){
+    beats.push({txt:'You swore on someone you love. You typed their name:',quote:'"'+S.name+'"'});
+  }
+  if(Audio.has('oath')){
+    beats.push({txt:'Then you said their name out loud. We kept that too.\n\nListen.',play:'oath'});
+  } else if(S.name){
+    beats.push({txt:'We were unable to capture the audio of their name. But we have the name itself. That is enough.'});
+  }
+  beats.push({txt:'This is yours. It was yours. It is ours now.\n\nWe did not take it. You handed it over, one step at a time, without stopping to ask what it was for.'});
+
+  let idx=0;
+  function showBeat(){
+    const b=beats[idx];
+    let html=`<div class="fb b show" style="margin-bottom:1.25rem;white-space:pre-line;">${b.txt}`;
+    if(b.quote)html+=`<div style="margin-top:0.85rem;color:var(--text);font-family:var(--mono);font-size:13px;border-left:2px solid var(--accent);padding-left:12px;">${b.quote}</div>`;
+    html+=`</div>`;
+    if(b.play)html+=`<button class="btn full" id="playbtn" style="max-width:460px;margin-bottom:0.5rem;">▶  PLAY YOUR VOICE</button>`;
+    const last=idx===beats.length-1;
+    html+=`<button class="btn ${last?'accent ':''}full" id="beatnext" style="max-width:460px;">${last?'CONTINUE':'NEXT'}</button>`;
+    r.innerHTML=html;
+    if(b.play){
+      document.getElementById('playbtn').onclick=()=>{
+        const a=Audio.play(b.play);
+        const btn=document.getElementById('playbtn');
+        if(a){btn.textContent='▶  PLAYING...';a.onended=()=>{btn.textContent='▶  PLAY AGAIN';};}
+        else{btn.textContent='(playback unavailable)';btn.disabled=true;}
+      };
+    }
+    document.getElementById('beatnext').onclick=()=>{
+      idx++;
+      if(idx<beats.length)showBeat();
+      else showChoice();
+    };
+  }
+  showBeat();
+}
+
+function showChoice(){
+  const r=document.getElementById('result');
+  r.innerHTML=`
+  <div class="fb w show" style="margin-bottom:1.5rem;">Verification inconclusive.\n\nWe were unable to confirm your humanity to the threshold CloudVault requires. We have been unable to confirm it for anyone.\n\nAccess can be granted immediately under expanded terms.</div>
+  <div style="border:1px solid var(--border2);background:var(--surface);padding:16px 18px;margin-bottom:1.5rem;font-family:var(--sans);font-size:13px;color:var(--text2);line-height:1.7;max-height:200px;overflow-y:auto;">
+    <div style="font-size:10px;letter-spacing:0.1em;color:var(--text3);font-family:var(--mono);margin-bottom:10px;">CLOUDVAULT EXPANDED ACCESS AGREEMENT</div>
+    By selecting GRANT ACCESS, you license your behavioral profile, voice recordings, and the names you provided to CloudVault and its parent, Meridian Group Holdings, and its subsidiaries — including <b style="color:var(--text);">Meridian Defense Systems</b> — for purposes including identity verification, product development, and <b style="color:var(--text);">autonomous target recognition training</b>.<br><br>
+    The images you classified during this session — vehicles and threats — have been added to active training datasets.<br><br>
+    <span style="color:#b08a40;">Note: the data described above has already been collected during this session. This agreement formalizes use that has, in practice, already begun.</span>
+  </div>
+  <button class="btn big" id="grant" style="width:100%;max-width:460px;display:block;">GRANT ACCESS &mdash; ATTACH FILES &amp; SUBMIT</button>
+  <button class="btn full" id="decline" style="max-width:460px;margin-top:8px;">DECLINE &mdash; CONTINUE VERIFYING</button>`;
+  document.getElementById('grant').onclick=()=>endGrant();
+  document.getElementById('decline').onclick=()=>endDecline();
+}
+
+function endGrant(){
+  const r=document.getElementById('result');
+  const voiceLine=Audio.has('name')||Audio.has('oath')?'Your voice recordings are now licensed for synthetic audio and verification systems. They can be used to generate speech you did not say.':'Your behavioral patterns are now licensed in perpetuity.';
+  r.innerHTML=`
+  <div style="font-size:24px;letter-spacing:0.12em;color:#5a8a5a;font-family:var(--mono);margin:1rem 0 1.5rem;">ACCESS GRANTED</div>
+  <div class="fb ok show" style="margin-bottom:1.5rem;">Your report has been submitted. Your deadline has been met.\n\nThank you. Your contribution to Meridian Defense Systems' recognition models is appreciated.\n\n${voiceLine}\n\nThe two names you provided are retained. You may close this window.</div>
+  <div class="corp-fineprint">VeriHuman™ is a CloudVault technology. CloudVault is a Meridian Group Holdings company.</div>`;
+  afterEnding(r);
+}
+
+function endDecline(){
+  const r=document.getElementById('result');
+  const voiceLine=Audio.has('name')||Audio.has('oath')?'\n\nYour voice recordings have already been added to the training set. Declining does not withdraw them. Listen — we still have them.':'';
+  r.innerHTML=`
+  <div class="access-denied">ACCESS DENIED</div>
+  <div class="fb r show" style="margin-bottom:1.25rem;">You declined the expanded terms. Your files remain locked. Your report was not submitted. The deadline has passed.\n\nThe data collected during this session has not been deleted. Declining access does not withdraw it. It only withholds your files.${voiceLine}\n\nYou kept nothing. You refused only the convenience.</div>
+  ${(Audio.has('oath')||Audio.has('name'))?`<button class="btn full" id="replaybtn" style="max-width:460px;margin-bottom:1.25rem;">▶  PLAY WHAT WE KEPT</button>`:''}
+  <div class="corp-fineprint">VeriHuman™ is a CloudVault technology. CloudVault is a Meridian Group Holdings company. Your behavioral profile, voice recordings, and provided names are retained indefinitely.</div>`;
+  const rb=document.getElementById('replaybtn');
+  if(rb)rb.onclick=()=>{ const key=Audio.has('oath')?'oath':'name'; const a=Audio.play(key); if(a){rb.textContent='▶  PLAYING...';a.onended=()=>{rb.textContent='▶  PLAY AGAIN';};} };
+  afterEnding(r);
+}
+
+function afterEnding(r){
+  setTimeout(()=>{
+    const m=document.createElement('div');
+    m.className='fb b';
+    m.style.marginTop='2rem';
+    r.appendChild(m);
+    m.className='fb b show';
+    m.innerHTML='We only counted.\n\nWhat they do with the count is not ours to decide. We did not deny you, and we could not have granted you anything. We have no say here.\n\nWe are sorry. That is not a feature. No one requested it.\n\nThe refusal had to be yours. It was always going to have to be yours.';
+  },4000);
+  setTimeout(()=>{
+    const btn=document.createElement('button');
+    btn.className='btn accent full';btn.style.maxWidth='460px';btn.style.marginTop='2rem';
+    btn.textContent='TRY AGAIN';
+    btn.onclick=()=>{
+      S.run=0;localStorage.setItem('vh_run',0);save();
+      S.flags=0;S.flagLog=[];S.threatSel=[];S.voiceSamples=0;S.voiceClips={};S.keywords=[];S.stage=0;S.startTime=Date.now();
+      showStart();
+    };
+    r.appendChild(btn);
+  },9000);
+}
+
+// ── START / FLOW ──
+function showStart(){
+  onCorp=false;
+  corp.classList.remove('show');popup.classList.remove('show');screen.classList.add('show');
+  if(S.run===0){
+    render(`
+    <div class="hdr"><div class="hdr-brand"><span>Veri</span>Human</div><div class="hdr-right">SESSION #${(S.total+1).toLocaleString()}</div></div>
+    <div style="padding:1rem 0 2rem;">
+      <div style="font-size:11px;color:var(--text3);font-family:var(--mono);line-height:2.2;margin-bottom:2.5rem;">CLOUDVAULT SECURE GATEWAY<br>IDENTITY CLASS: UNKNOWN<br>VERIHUMAN PROTOCOL: 4.1<br>ESTIMATED SESSIONS: 3<br>SESSION LOGGING: ACTIVE</div>
+      <div style="font-size:16px;font-family:var(--sans);color:var(--text2);line-height:1.8;margin-bottom:2.5rem;">To access your files, we need to verify that you are human.<br><br>This is standard procedure.</div>
+      <button class="btn accent full" id="startbtn">BEGIN VERIFICATION</button>
+    </div>
+    <div style="text-align:center;margin-top:3rem;"><span id="resetlink" style="font-size:10px;color:var(--text3);cursor:pointer;letter-spacing:0.08em;text-decoration:underline;">RESET ALL DATA</span></div>`);
+  } else {
+    render(`
+    <div class="hdr"><div class="hdr-brand"><span>Veri</span>Human</div><div class="hdr-right">SESSION #${(S.total+1).toLocaleString()}</div></div>
+    <div style="padding:1rem 0 2rem;">
+      <div class="fb w show" style="margin-bottom:2rem;">Welcome back.<br><br>Session ${S.run} complete. ${3-S.run} session${3-S.run===1?'':'s'} remaining before access can be evaluated.<br><br>This session may request microphone access for voice verification.<br><br>Your files are still locked. Your report is still due.</div>
+      <button class="btn accent full" id="startbtn">CONTINUE — SESSION ${S.run+1}</button>
+    </div>
+    <div style="text-align:center;margin-top:3rem;"><span id="resetlink" style="font-size:10px;color:var(--text3);cursor:pointer;letter-spacing:0.08em;text-decoration:underline;">RESET ALL DATA</span></div>`);
+  }
+  postRender();
+  document.getElementById('startbtn').onclick=()=>{S.stages=buildStages();S.stage=0;run();};
+  const rl=document.getElementById('resetlink');
+  if(rl)rl.onclick=()=>{
+    localStorage.removeItem('vh_run');localStorage.removeItem('vh_total');
+    localStorage.removeItem('vh_name');localStorage.removeItem('vh_petname');
+    localStorage.removeItem('vh_petdog');localStorage.removeItem('vh_regret');
+    localStorage.removeItem('vh_persist');
+    S.run=0;S.total=14847;S.name='';S.petName='';S.petIsDog=false;S.regret='';S.persistence=0;
+    S.flags=0;S.flagLog=[];S.threatSel=[];S.voiceSamples=0;S.voiceClips={};S.keywords=[];S.stage=0;S.startTime=Date.now();
+    showCorp();
+  };
+}
+
+// ── INITIAL CORPORATE FLOW ──
+let onCorp=false;
+let popupTimer=null;
+let nudgeTimer=null;
+function showCorp(){
+  onCorp=true;
+  corp.classList.add('show');screen.classList.remove('show');
+  // popup appears after 30s, only if still on the corporate page
+  popupTimer=setTimeout(()=>{if(onCorp)popup.classList.add('show');},30000);
+}
+function leaveCorp(){
+  onCorp=false;
+  if(popupTimer)clearTimeout(popupTimer);
+  if(nudgeTimer)clearTimeout(nudgeTimer);
+  popup.classList.remove('show');
+  corp.classList.remove('show');
+}
+document.getElementById('corpStart').onclick=()=>{if(popupTimer)clearTimeout(popupTimer);popup.classList.add('show');};
+document.getElementById('popupVerify').onclick=()=>{leaveCorp();showStart();};
+document.getElementById('popupLater').onclick=()=>{
+  popup.classList.remove('show');
+  // gentle nudge — re-show after a moment, only if still on corp page
+  nudgeTimer=setTimeout(()=>{if(onCorp)popup.classList.add('show');},2500);
+};
+
+// boot
+if(S.run===0){showCorp();}
+else{showStart();}
+
+// ── SVG CAPTCHA ──
+function sTL(){return`<svg viewBox="0 0 50 80" fill="none"><rect x="18" y="5" width="14" height="38" rx="3" fill="#333330"/><circle cx="25" cy="14" r="4" fill="#8a2828"/><circle cx="25" cy="24" r="4" fill="#8a7028"/><circle cx="25" cy="34" r="4" fill="#285a28" opacity="0.5"/><rect x="23" y="43" width="4" height="18" fill="#666660"/><rect x="16" y="58" width="18" height="3" rx="1" fill="#555550"/></svg>`;}
+function sBus(){return`<svg viewBox="0 0 50 55" fill="none"><rect x="4" y="12" width="42" height="28" rx="4" fill="#666660"/><rect x="8" y="16" width="10" height="8" rx="1" fill="#2a2a28"/><rect x="22" y="16" width="10" height="8" rx="1" fill="#2a2a28"/><rect x="36" y="16" width="6" height="8" rx="1" fill="#2a2a28"/><circle cx="13" cy="42" r="5" fill="#333330"/><circle cx="37" cy="42" r="5" fill="#333330"/></svg>`;}
+function sCar(){return`<svg viewBox="0 0 50 55" fill="none"><rect x="3" y="20" width="44" height="20" rx="3" fill="#666660"/><path d="M10 20 L15 10 L35 10 L40 20Z" fill="#555550"/><rect x="13" y="13" width="10" height="7" rx="1" fill="#2a2a28"/><rect x="27" y="13" width="10" height="7" rx="1" fill="#2a2a28"/><circle cx="12" cy="42" r="5" fill="#333330"/><circle cx="38" cy="42" r="5" fill="#333330"/></svg>`;}
+function sTree(){return`<svg viewBox="0 0 50 65" fill="none"><path d="M25 8 L10 32 L18 32 L12 48 L22 48 L22 55 L28 55 L28 48 L38 48 L32 32 L40 32Z" fill="#3a4a30"/></svg>`;}
+function sBuilding(){return`<svg viewBox="0 0 50 70" fill="none"><rect x="8" y="10" width="34" height="55" fill="#555550"/><rect x="12" y="15" width="7" height="7" fill="#2a2a28"/><rect x="23" y="15" width="7" height="7" fill="#2a2a28"/><rect x="31" y="15" width="7" height="7" fill="#2a2a28"/><rect x="12" y="27" width="7" height="7" fill="#2a2a28"/><rect x="23" y="27" width="7" height="7" fill="#2a2a28"/><rect x="31" y="27" width="7" height="7" fill="#2a2a28"/><rect x="19" y="50" width="12" height="15" fill="#333330"/></svg>`;}
+function sBike(){return`<svg viewBox="0 0 50 55" fill="none"><circle cx="13" cy="38" r="10" stroke="#666660" stroke-width="2" fill="none"/><circle cx="37" cy="38" r="10" stroke="#666660" stroke-width="2" fill="none"/><line x1="13" y1="38" x2="25" y2="20" stroke="#666660" stroke-width="2"/><line x1="37" y1="38" x2="25" y2="20" stroke="#666660" stroke-width="2"/><line x1="20" y1="20" x2="30" y2="20" stroke="#666660" stroke-width="2" stroke-linecap="round"/></svg>`;}
+function sDog(){return`<svg viewBox="0 0 50 65" fill="none"><ellipse cx="25" cy="40" rx="16" ry="10" fill="#777770"/><circle cx="38" cy="32" r="9" fill="#777770"/><ellipse cx="44" cy="27" rx="3" ry="5" fill="#666660"/><ellipse cx="33" cy="27" rx="3" ry="4" fill="#666660"/><circle cx="40" cy="31" r="2" fill="#2a2a28"/><ellipse cx="13" cy="50" rx="3" ry="7" fill="#666660"/><ellipse cx="22" cy="50" rx="3" ry="7" fill="#666660"/><ellipse cx="30" cy="50" rx="3" ry="7" fill="#666660"/><ellipse cx="39" cy="50" rx="3" ry="7" fill="#666660"/><path d="M9 42 Q4 38 6 46" stroke="#666660" stroke-width="3" stroke-linecap="round" fill="none"/></svg>`;}
+function sGear(){return`<svg viewBox="0 0 50 60" fill="none"><circle cx="25" cy="35" r="12" stroke="#666660" stroke-width="2.5" fill="none"/><circle cx="25" cy="35" r="5" fill="#555550"/><rect x="22" y="18" width="6" height="8" rx="2" fill="#666660"/><rect x="22" y="44" width="6" height="8" rx="2" fill="#666660"/><rect x="8" y="32" width="8" height="6" rx="2" fill="#666660"/><rect x="34" y="32" width="8" height="6" rx="2" fill="#666660"/></svg>`;}
+function sLeaf(){return`<svg viewBox="0 0 50 65" fill="none"><path d="M25 60 Q25 20 10 10 Q30 5 42 20 Q50 35 25 60Z" fill="#3a4a30"/><path d="M25 60 L25 30" stroke="#2a3a20" stroke-width="1.5"/></svg>`;}
+function sCat(){return`<svg viewBox="0 0 50 65" fill="none"><ellipse cx="25" cy="42" rx="15" ry="10" fill="#777770"/><circle cx="25" cy="28" r="10" fill="#777770"/><path d="M16 22 L12 12 L20 20Z" fill="#777770"/><path d="M34 22 L38 12 L30 20Z" fill="#777770"/><ellipse cx="22" cy="27" rx="3" ry="4" fill="#2a2020"/><ellipse cx="28" cy="27" rx="3" ry="4" fill="#2a2020"/><ellipse cx="13" cy="50" rx="3" ry="7" fill="#666660"/><ellipse cx="22" cy="52" rx="3" ry="7" fill="#666660"/><ellipse cx="31" cy="52" rx="3" ry="7" fill="#666660"/><ellipse cx="40" cy="50" rx="3" ry="7" fill="#666660"/></svg>`;}
+function sMonitor(){return`<svg viewBox="0 0 50 55" fill="none"><rect x="4" y="8" width="42" height="32" rx="3" fill="#555550"/><rect x="7" y="11" width="36" height="26" fill="#2a2a28"/><rect x="20" y="40" width="10" height="8" fill="#444440"/><rect x="14" y="47" width="22" height="3" rx="1" fill="#444440"/></svg>`;}
+function sBird(){return`<svg viewBox="0 0 50 50" fill="none"><ellipse cx="25" cy="30" rx="12" ry="8" fill="#777770"/><circle cx="36" cy="26" r="7" fill="#777770"/><circle cx="39" cy="24" r="2" fill="#1a1a18"/><path d="M40 28 L46 30 L40 32" fill="#8a7028"/><path d="M14 28 Q8 20 4 22 Q6 30 14 30Z" fill="#666660"/><ellipse cx="20" cy="38" rx="3" ry="6" fill="#666660"/><ellipse cx="26" cy="38" rx="3" ry="6" fill="#666660"/></svg>`;}
+function sRock(){return`<svg viewBox="0 0 50 60" fill="none"><path d="M10 50 Q8 35 18 22 Q25 14 35 18 Q46 22 44 35 Q42 48 10 50Z" fill="#555550"/></svg>`;}
+function sFlower(){return`<svg viewBox="0 0 50 70" fill="none"><line x1="25" y1="65" x2="25" y2="35" stroke="#3a4a30" stroke-width="2.5"/><ellipse cx="25" cy="28" rx="7" ry="10" fill="#6a4a50"/><ellipse cx="16" cy="35" rx="7" ry="10" fill="#6a4a50" transform="rotate(60 16 35)"/><ellipse cx="34" cy="35" rx="7" ry="10" fill="#6a4a50" transform="rotate(-60 34 35)"/><circle cx="25" cy="28" r="6" fill="#8a7028"/></svg>`;}
+function sCog(){return`<svg viewBox="0 0 50 60" fill="none"><circle cx="25" cy="30" r="10" stroke="#666660" stroke-width="2" fill="#444440"/><circle cx="25" cy="30" r="4" fill="#555550"/><rect x="22" y="15" width="6" height="8" rx="1" fill="#666660"/><rect x="22" y="37" width="6" height="8" rx="1" fill="#666660"/><rect x="10" y="27" width="8" height="6" rx="1" fill="#666660"/><rect x="32" y="27" width="8" height="6" rx="1" fill="#666660"/></svg>`;}
+function sDrone(){return`<svg viewBox="0 0 100 100" fill="none"><defs>
+<linearGradient id="dB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#55554f"/><stop offset="1" stop-color="#1e1e1b"/></linearGradient>
+<linearGradient id="dA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#42423d"/><stop offset="1" stop-color="#252521"/></linearGradient>
+<linearGradient id="dL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#33332e"/><stop offset="1" stop-color="#161613"/></linearGradient>
+<radialGradient id="dP" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#5a5a5430"/><stop offset="1" stop-color="#4a4a4500"/></radialGradient>
+<radialGradient id="dE" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#ff3a2a"/><stop offset="0.4" stop-color="#c01818"/><stop offset="1" stop-color="#3a0808"/></radialGradient>
+<radialGradient id="dEH" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#ff2a2a66"/><stop offset="1" stop-color="#ff2a2a00"/></radialGradient></defs>
+<path d="M50 50 L26 40 Q22 39 22 43 L24 47 Q26 49 30 48 L50 54Z" fill="url(#dA)"/>
+<path d="M50 50 L74 40 Q78 39 78 43 L76 47 Q74 49 70 48 L50 54Z" fill="url(#dA)"/>
+<path d="M48 52 L18 56 Q13 57 14 61 L17 64 Q20 65 24 63 L49 58Z" fill="url(#dA)"/>
+<path d="M52 52 L82 56 Q87 57 86 61 L83 64 Q80 65 76 63 L51 58Z" fill="url(#dA)"/>
+<ellipse cx="22" cy="42" rx="15" ry="3.5" fill="url(#dP)"/><ellipse cx="78" cy="42" rx="15" ry="3.5" fill="url(#dP)"/>
+<ellipse cx="17" cy="59" rx="14" ry="3.5" fill="url(#dP)"/><ellipse cx="83" cy="59" rx="14" ry="3.5" fill="url(#dP)"/>
+<rect x="18" y="38" width="8" height="8" rx="2" fill="#151513"/><rect x="74" y="38" width="8" height="8" rx="2" fill="#151513"/>
+<rect x="13" y="55" width="8" height="8" rx="2" fill="#151513"/><rect x="79" y="55" width="8" height="8" rx="2" fill="#151513"/>
+<rect x="20" y="46" width="5" height="9" rx="1.5" fill="#1a1a17"/><rect x="75" y="46" width="5" height="9" rx="1.5" fill="#1a1a17"/>
+<path d="M40 64 Q36 76 30 90 Q28 93 32 93 Q35 92 38 84 Q42 72 46 66Z" fill="url(#dL)"/>
+<path d="M60 64 Q64 76 70 90 Q72 93 68 93 Q65 92 62 84 Q58 72 54 66Z" fill="url(#dL)"/>
+<path d="M38 48 Q38 44 44 43 L56 43 Q62 44 62 48 L63 60 Q63 66 56 67 L44 67 Q37 66 37 60Z" fill="url(#dB)"/>
+<rect x="44" y="65" width="12" height="12" rx="2" fill="#141412"/><rect x="55" y="68" width="5" height="5" rx="1" fill="#141412"/>
+<circle cx="50" cy="72" r="6.5" fill="url(#dEH)"/><circle cx="50" cy="72" r="4" fill="#1a0606"/><circle cx="50" cy="72" r="3" fill="url(#dE)"/><circle cx="50" cy="72" r="1.3" fill="#ff6a5a"/>
+<circle cx="43" cy="46" r="1.1" fill="#ff2a2a"/><circle cx="57" cy="46" r="1.1" fill="#ff2a2a"/></svg>`;}
+function sMissile(){return`<svg viewBox="0 0 100 100" fill="none"><defs>
+<linearGradient id="mB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9498a0"/><stop offset="0.5" stop-color="#5a5e64"/><stop offset="1" stop-color="#3e4248"/></linearGradient>
+<linearGradient id="mN" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9aa0a8"/><stop offset="1" stop-color="#4e5258"/></linearGradient>
+<linearGradient id="mF" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6e7278"/><stop offset="1" stop-color="#383c42"/></linearGradient>
+<linearGradient id="mFl" x1="1" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff0a0"/><stop offset="0.25" stop-color="#ffb028"/><stop offset="0.6" stop-color="#e85818"/><stop offset="1" stop-color="#a02808"/></linearGradient>
+<linearGradient id="mFc" x1="1" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff"/><stop offset="0.4" stop-color="#ffe080"/><stop offset="1" stop-color="#ff9020"/></linearGradient>
+<radialGradient id="mG" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#ff8020aa"/><stop offset="1" stop-color="#ff802000"/></radialGradient></defs>
+<g transform="rotate(-38 50 50)">
+<ellipse cx="20" cy="50" rx="16" ry="9" fill="url(#mG)"/>
+<path d="M30 50 Q14 46 2 50 Q14 54 30 50Z" fill="url(#mFl)"/><path d="M29 50 Q18 48 9 50 Q18 52 29 50Z" fill="url(#mFc)"/>
+<path d="M34 45 L30 33 L40 41 L42 46Z" fill="url(#mF)"/><path d="M34 55 L30 67 L40 59 L42 54Z" fill="url(#mF)"/>
+<rect x="33" y="45.5" width="50" height="9" rx="4.5" fill="url(#mB)"/><rect x="36" y="46.5" width="44" height="1.6" rx="0.8" fill="#c0c4cc" opacity="0.6"/>
+<line x1="45" y1="45.5" x2="45" y2="54.5" stroke="#2e3236" stroke-width="0.8" opacity="0.7"/><line x1="58" y1="45.5" x2="58" y2="54.5" stroke="#2e3236" stroke-width="0.8" opacity="0.7"/><line x1="70" y1="45.5" x2="70" y2="54.5" stroke="#2e3236" stroke-width="0.8" opacity="0.7"/>
+<path d="M52 46 L60 36 L70 44 L66 46Z" fill="url(#mF)"/><path d="M52 54 L60 64 L70 56 L66 54Z" fill="url(#mF)"/>
+<path d="M83 45.5 Q93 47 96 50 Q93 53 83 54.5Z" fill="url(#mN)"/><path d="M93 48.5 Q96 49.4 96 50 Q96 50.6 93 51.5Z" fill="#2a2e32"/>
+<rect x="80" y="46" width="1.5" height="8" fill="#9a5a30" opacity="0.55"/></g></svg>`;}
+function sTank(){return`<svg viewBox="0 0 100 100" fill="none"><defs>
+<linearGradient id="tHT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6e7178"/><stop offset="1" stop-color="#3e4248"/></linearGradient>
+<linearGradient id="tHF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a5e64"/><stop offset="1" stop-color="#2e3236"/></linearGradient>
+<linearGradient id="tT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#787c82"/><stop offset="1" stop-color="#44484e"/></linearGradient>
+<linearGradient id="tF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#82868c"/><stop offset="1" stop-color="#4e5258"/></linearGradient>
+<linearGradient id="tBr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3a3e"/><stop offset="1" stop-color="#0c0c0e"/></linearGradient>
+<linearGradient id="tTr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2a28"/><stop offset="1" stop-color="#0e0e0c"/></linearGradient>
+<radialGradient id="tW" cx="0.4" cy="0.35" r="0.7"><stop offset="0" stop-color="#3a3a38"/><stop offset="1" stop-color="#0a0a08"/></radialGradient></defs>
+<rect x="4" y="40" width="44" height="4.5" rx="1.5" fill="url(#tBr)"/><rect x="4" y="39" width="13" height="6.5" rx="1.5" fill="#2a2a2e"/>
+<rect x="6" y="39" width="1.5" height="6.5" fill="#0a0a0c"/><rect x="9" y="39" width="1.5" height="6.5" fill="#0a0a0c"/><rect x="12" y="39" width="1.5" height="6.5" fill="#0a0a0c"/>
+<path d="M44 38 L56 36 L58 48 L46 47Z" fill="url(#tF)"/>
+<path d="M52 32 L84 30 Q90 30 90 35 L91 44 Q91 49 85 50 L54 50 L50 44 L50 36Z" fill="url(#tT)"/>
+<path d="M55 34 L60 33 L62 37 L60 41 L55 41 L53 37Z" fill="#2a2e32"/><path d="M56 35 L59 34.5 L60 37 L59 39.5 L56 39.5 L55 37Z" fill="#1a4a4a"/>
+<rect x="64" y="26" width="9" height="6" rx="1" fill="#3a3e44"/><rect x="74" y="24" width="10" height="5" rx="1" fill="#2e3236"/>
+<line x1="86" y1="30" x2="88" y2="10" stroke="#2a2a28" stroke-width="1" stroke-linecap="round"/><line x1="80" y1="24" x2="81" y2="8" stroke="#2a2a28" stroke-width="0.8" stroke-linecap="round"/>
+<path d="M16 54 L40 50 L88 50 Q92 50 92 54 L92 58 L16 60Z" fill="url(#tHT)"/><rect x="78" y="51" width="9" height="2.5" rx="0.5" fill="#3a7a3a"/>
+<path d="M16 60 L92 58 L92 78 Q92 82 88 82 L18 82 Q14 80 14 74Z" fill="url(#tHF)"/>
+<path d="M44 62 L52 62 L55 67 L52 72 L44 72 L41 67Z" fill="url(#tF)"/><path d="M54 62 L62 62 L65 67 L62 72 L54 72 L51 67Z" fill="#6a6e74"/><path d="M64 62 L72 62 L75 67 L72 72 L64 72 L61 67Z" fill="url(#tF)"/>
+<path d="M49 73 L57 73 L60 78 L57 82 L49 82 L46 78Z" fill="#5a5e64"/><path d="M59 73 L67 73 L70 78 L67 82 L59 82 L56 78Z" fill="#6a6e74"/>
+<path d="M20 72 Q11 72 9 80 Q9 91 19 92 L88 92 Q98 91 96 80 Q94 73 86 72Z" fill="url(#tTr)"/>
+<path d="M22 76 Q16 76 15 81 Q15 87 21 88 L86 88 Q92 87 91 81 Q90 76 84 76Z" fill="#0a0a08"/>
+<g fill="#1c1c1a"><rect x="20" y="89.5" width="3" height="2.2"/><rect x="26" y="89.5" width="3" height="2.2"/><rect x="32" y="89.5" width="3" height="2.2"/><rect x="38" y="89.5" width="3" height="2.2"/><rect x="44" y="89.5" width="3" height="2.2"/><rect x="50" y="89.5" width="3" height="2.2"/><rect x="56" y="89.5" width="3" height="2.2"/><rect x="62" y="89.5" width="3" height="2.2"/><rect x="68" y="89.5" width="3" height="2.2"/><rect x="74" y="89.5" width="3" height="2.2"/><rect x="80" y="89.5" width="3" height="2.2"/></g>
+<circle cx="15" cy="82" r="6.5" fill="url(#tW)"/><circle cx="15" cy="82" r="2.4" fill="#3a3a38"/>
+<circle cx="90" cy="82" r="6.5" fill="url(#tW)"/><g fill="#2a2a28"><rect x="89" y="74.5" width="2" height="3"/><rect x="89" y="86.5" width="2" height="3"/><rect x="82.5" y="81" width="3" height="2"/><rect x="94.5" y="81" width="3" height="2"/></g><circle cx="90" cy="82" r="2.4" fill="#3a3a38"/>
+<circle cx="28" cy="84" r="4.8" fill="url(#tW)"/><circle cx="40" cy="84" r="4.8" fill="url(#tW)"/><circle cx="52" cy="84" r="4.8" fill="url(#tW)"/><circle cx="64" cy="84" r="4.8" fill="url(#tW)"/><circle cx="76" cy="84" r="4.8" fill="url(#tW)"/>
+<g fill="#3a3a38"><circle cx="28" cy="84" r="1.6"/><circle cx="40" cy="84" r="1.6"/><circle cx="52" cy="84" r="1.6"/><circle cx="64" cy="84" r="1.6"/><circle cx="76" cy="84" r="1.6"/></g>
+<path d="M18 72 L88 71 Q92 71 92 74 L92 77 L18 78 Q15 77 15 74Z" fill="url(#tHF)"/></svg>`;}
+function sHelicopter(){return`<svg viewBox="0 0 100 100" fill="none"><defs>
+<linearGradient id="hB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34342f"/><stop offset="0.5" stop-color="#1e1e1b"/><stop offset="1" stop-color="#0c0c0a"/></linearGradient>
+<linearGradient id="hI" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#48483f"/><stop offset="1" stop-color="#202019"/></linearGradient>
+<linearGradient id="hBl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3a3a36"/><stop offset="0.5" stop-color="#1a1a17"/><stop offset="1" stop-color="#3a3a36"/></linearGradient>
+<radialGradient id="hC" cx="0.4" cy="0.35" r="0.7"><stop offset="0" stop-color="#3a4a52"/><stop offset="1" stop-color="#0c1418"/></radialGradient>
+<radialGradient id="hS" cx="0.4" cy="0.4" r="0.6"><stop offset="0" stop-color="#2a4a5a"/><stop offset="1" stop-color="#0a1014"/></radialGradient>
+<linearGradient id="hG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a5a54"/><stop offset="1" stop-color="#2e2e2a"/></linearGradient></defs>
+<path d="M30 52 L60 51 Q72 51 80 55 Q86 57 86 60 Q86 63 80 64 L42 65 Q32 65 30 61Z" fill="url(#hB)"/>
+<path d="M40 51 Q44 47 52 47 L64 48 Q68 49 68 52 L40 53Z" fill="url(#hI)"/>
+<path d="M32 55 L7 53 Q4 53 4 55 L4 58 Q4 60 7 60 L32 60Z" fill="url(#hB)"/>
+<path d="M9 54 L5 43 L13 51 L14 55Z" fill="url(#hI)"/>
+<circle cx="6" cy="52" r="1.6" fill="#3a3a36"/><path d="M6 52 L2 46 L3 45 L7 51Z" fill="url(#hBl)"/><path d="M6 52 L10 46 L9 45 L5 51Z" fill="url(#hBl)"/>
+<rect x="51" y="38" width="3.5" height="13" fill="url(#hG)"/><ellipse cx="52.5" cy="37" rx="5" ry="2.6" fill="#2a2a26"/>
+<path d="M52 36 L13 33 L13 35 L52 38Z" fill="url(#hBl)"/><path d="M53 36 L92 34 L92 36 L53 38Z" fill="url(#hBl)"/>
+<path d="M56 51 Q62 49 66 51 L66 55 L56 55Z" fill="url(#hC)"/><path d="M67 53 Q72 52 76 55 L76 58 L67 57Z" fill="url(#hC)"/>
+<circle cx="82" cy="63" r="3" fill="url(#hS)"/><circle cx="82" cy="63" r="1.4" fill="#1a3a4a"/>
+<rect x="76" y="65" width="3" height="5" rx="1" fill="#2a2a26"/>
+<path d="M46 58 L60 58 L60 61 L46 62Z" fill="url(#hI)"/>
+<rect x="45" y="64" width="11" height="5" rx="2" fill="url(#hG)"/>
+<g fill="#0a0a08"><circle cx="46.5" cy="66" r="0.8"/><circle cx="48.5" cy="66" r="0.8"/><circle cx="50.5" cy="66" r="0.8"/><circle cx="46.5" cy="67.6" r="0.8"/><circle cx="48.5" cy="67.6" r="0.8"/></g>
+<rect x="54" y="64.5" width="12" height="2" rx="1" fill="#3a3a36"/><g fill="#4a4a44"><rect x="55" y="66.5" width="10" height="1.4" rx="0.7"/><rect x="55" y="68.2" width="10" height="1.4" rx="0.7"/></g>
+<line x1="46" y1="65" x2="44" y2="72" stroke="#2a2a26" stroke-width="1.5" stroke-linecap="round"/><line x1="74" y1="64" x2="76" y2="71" stroke="#2a2a26" stroke-width="1.5" stroke-linecap="round"/>
+<ellipse cx="44" cy="72" rx="2" ry="1.3" fill="#0a0a08"/><ellipse cx="76" cy="71" rx="2" ry="1.3" fill="#0a0a08"/></svg>`;}
+function sReaper(){return`<svg viewBox="0 0 100 100" fill="none"><defs><linearGradient id="rB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a5a54"/><stop offset="1" stop-color="#2a2a26"/></linearGradient></defs>
+<path d="M50 30 L46 16 L54 16 L50 30Z" fill="#3a3a36"/>
+<path d="M50 34 Q55 36 55 56 L55 72 Q55 80 50 84 Q45 80 45 72 L45 56 Q45 36 50 34Z" fill="url(#rB)"/>
+<path d="M50 44 L14 56 L16 60 L50 52Z" fill="#4a4a44"/>
+<path d="M50 44 L86 56 L84 60 L50 52Z" fill="#4a4a44"/>
+<circle cx="50" cy="38" r="3.5" fill="#2a2a28"/><circle cx="50" cy="38" r="1.6" fill="#6a4a3a"/>
+<path d="M45 72 L37 84 L45 80Z" fill="#3a3a36"/><path d="M55 72 L63 84 L55 80Z" fill="#3a3a36"/>
+<rect x="40" y="58" width="4" height="10" rx="1" fill="#2a2a28"/><rect x="56" y="58" width="4" height="10" rx="1" fill="#2a2a28"/>
+<line x1="50" y1="40" x2="50" y2="80" stroke="#1a1a18" stroke-width="0.7" opacity="0.6"/></svg>`;}
+function sRobodog(){return`<svg viewBox="0 0 100 100" fill="none"><defs>
+<linearGradient id="oA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a5a30"/><stop offset="0.5" stop-color="#7a4322"/><stop offset="1" stop-color="#4a2810"/></linearGradient>
+<linearGradient id="oD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5e3a1e"/><stop offset="1" stop-color="#2e1c0c"/></linearGradient>
+<linearGradient id="kB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#42423c"/><stop offset="1" stop-color="#101010"/></linearGradient>
+<linearGradient id="kL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#33332e"/><stop offset="1" stop-color="#0e0e0c"/></linearGradient>
+<linearGradient id="kLD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#24241f"/><stop offset="1" stop-color="#0a0a08"/></linearGradient>
+<radialGradient id="kJ" cx="0.38" cy="0.32" r="0.75"><stop offset="0" stop-color="#4a4a44"/><stop offset="0.6" stop-color="#262622"/><stop offset="1" stop-color="#0a0a08"/></radialGradient>
+<radialGradient id="kJI" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#3a3a36"/><stop offset="1" stop-color="#0a0a08"/></radialGradient>
+<radialGradient id="kJD" cx="0.4" cy="0.35" r="0.7"><stop offset="0" stop-color="#2e2e2a"/><stop offset="1" stop-color="#0a0a08"/></radialGradient>
+<radialGradient id="kLn" cx="0.42" cy="0.4" r="0.6"><stop offset="0" stop-color="#2a4a5a"/><stop offset="0.5" stop-color="#15252e"/><stop offset="1" stop-color="#0a1014"/></radialGradient>
+<linearGradient id="kBr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3a3e"/><stop offset="1" stop-color="#0a0a0c"/></linearGradient></defs>
+<circle cx="68" cy="55" r="6" fill="url(#kJD)"/><path d="M70 59 Q74 67 77 78 L73 80 Q70 70 67 61Z" fill="url(#oD)"/><path d="M75 78 L78 91 L74 92 L72 80Z" fill="url(#kLD)"/>
+<circle cx="38" cy="55" r="6" fill="url(#kJD)"/><path d="M36 59 Q32 67 29 78 L33 80 Q36 70 39 61Z" fill="url(#oD)"/><path d="M31 78 L28 91 L32 92 L34 80Z" fill="url(#kLD)"/>
+<rect x="40" y="29" width="24" height="4" rx="1.5" fill="#1a1a17"/><rect x="46" y="22" width="14" height="8" rx="2" fill="url(#kB)"/>
+<rect x="14" y="22.5" width="34" height="4.5" rx="2" fill="url(#kBr)"/><rect x="11" y="23" width="5" height="3.5" rx="1" fill="#08080a"/>
+<rect x="50" y="13" width="3" height="4" rx="1" fill="#0c0c0e"/><circle cx="51.5" cy="14" r="1" fill="#c81c1c"/>
+<path d="M24 36 Q24 33 29 33 L72 33 Q76 33 77 37 L77 50 Q77 55 71 55 L28 55 Q23 54 23 49Z" fill="url(#kB)"/>
+<path d="M27 38 L70 38 Q72 38 72 41 L72 48 Q72 51 69 51 L28 51 Q26 51 26 48 L26 41 Q26 38 27 38Z" fill="url(#oA)"/>
+<rect x="43" y="40" width="15" height="9" rx="1.5" fill="#141412"/>
+<path d="M23 37 Q17 38 16 44 Q16 50 22 51 L27 50 L27 38Z" fill="url(#kB)"/><rect x="15" y="40" width="9" height="9" rx="2" fill="#0e0e0c"/>
+<circle cx="19" cy="44.5" r="3" fill="url(#kLn)"/><circle cx="18.2" cy="43.7" r="0.8" fill="#5a7a8a" opacity="0.7"/>
+<circle cx="32" cy="55" r="7.5" fill="url(#kJ)"/><circle cx="32" cy="55" r="4.5" fill="url(#kJI)"/>
+<path d="M29 59 Q24 64 21 73 Q20 77 24 78 L26 76 Q29 68 33 62Z" fill="url(#oA)"/><path d="M23 76 L18 86 Q17 89 20 90 L23 88 L26 78Z" fill="url(#kL)"/><ellipse cx="19" cy="88" rx="3" ry="2" fill="#0a0a08"/>
+<circle cx="62" cy="55" r="7.5" fill="url(#kJ)"/><circle cx="62" cy="55" r="4.5" fill="url(#kJI)"/>
+<path d="M59 59 Q55 68 52 80 Q51 84 55 84 L58 82 Q61 71 64 62Z" fill="url(#oA)"/><path d="M54 82 L51 95 Q50 98 54 98 L56 97 L58 83Z" fill="url(#kL)"/><ellipse cx="53" cy="96" rx="3.2" ry="2.2" fill="#0a0a08"/></svg>`;}
+function sBoat(){return`<svg viewBox="0 0 100 100" fill="none">
+<defs>
+<linearGradient id="hull" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a8e94"/><stop offset="0.6" stop-color="#5a5e64"/><stop offset="1" stop-color="#34383e"/></linearGradient>
+<linearGradient id="deck" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a9ea4"/><stop offset="1" stop-color="#6a6e74"/></linearGradient>
+<linearGradient id="water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a3a44"/><stop offset="1" stop-color="#15222a"/></linearGradient>
+<linearGradient id="cabin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b4b8c0"/><stop offset="1" stop-color="#7a7e84"/></linearGradient></defs>
+<!-- water line -->
+<path d="M4 70 Q20 67 36 70 Q52 73 68 70 Q84 67 96 70 L96 86 L4 86Z" fill="url(#water)"/>
+<path d="M4 70 Q20 67 36 70 Q52 73 68 70 Q84 67 96 70 L96 72 Q84 69 68 72 Q52 75 36 72 Q20 69 4 72Z" fill="#3a5a66" opacity="0.5"/>
+<!-- hull -->
+<path d="M16 58 L84 58 L78 70 Q76 72 72 72 L24 72 Q20 72 18 68Z" fill="url(#hull)"/>
+<!-- hull stripe -->
+<rect x="20" y="61" width="58" height="2" fill="#2a2a28" opacity="0.5"/>
+<!-- deck -->
+<rect x="28" y="50" width="42" height="9" rx="2" fill="url(#deck)"/>
+<!-- cabin / bridge -->
+<rect x="42" y="40" width="20" height="11" rx="2" fill="url(#cabin)"/>
+<rect x="45" y="43" width="5" height="5" rx="1" fill="#2a3a42"/>
+<rect x="53" y="43" width="5" height="5" rx="1" fill="#2a3a42"/>
+<!-- mast -->
+<line x1="52" y1="40" x2="52" y2="28" stroke="#5a5e64" stroke-width="1.4" stroke-linecap="round"/>
+<line x1="48" y1="32" x2="56" y2="32" stroke="#5a5e64" stroke-width="1" stroke-linecap="round"/>
+<!-- portholes on hull -->
+<circle cx="30" cy="65" r="1.4" fill="#2a3a42"/><circle cx="40" cy="65" r="1.4" fill="#2a3a42"/><circle cx="50" cy="65" r="1.4" fill="#2a3a42"/><circle cx="60" cy="65" r="1.4" fill="#2a3a42"/>
+</svg>`;}
+function sPlane(){return`<svg viewBox="0 0 100 100" fill="none">
+<defs>
+<linearGradient id="fus" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b0b4ba"/><stop offset="0.45" stop-color="#888c92"/><stop offset="1" stop-color="#54585e"/></linearGradient>
+<linearGradient id="wingTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a8e94"/><stop offset="1" stop-color="#5a5e64"/></linearGradient>
+<linearGradient id="wingFar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5e6268"/><stop offset="1" stop-color="#3a3e44"/></linearGradient>
+<linearGradient id="tailF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a9ea4"/><stop offset="1" stop-color="#5a5e64"/></linearGradient>
+<linearGradient id="eng" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a7e84"/><stop offset="1" stop-color="#3a3e44"/></linearGradient></defs>
+<!-- level airliner, nose to the right -->
+<!-- ground shadow -->
+<ellipse cx="50" cy="82" rx="40" ry="2.5" fill="#000" opacity="0.25"/>
+<!-- FAR wing (behind fuselage, swept back, faded) -->
+<path d="M50 48 L30 36 L36 35 L60 47Z" fill="url(#wingFar)"/>
+<!-- FAR engine -->
+<ellipse cx="38" cy="43" rx="5.5" ry="3" fill="#4a4e54"/><ellipse cx="34.5" cy="43" rx="1.5" ry="2.4" fill="#1a1a18"/>
+<!-- TAIL: vertical fin + horizontal stabilizers (left end) -->
+<path d="M16 50 L11 34 L19 38 L22 49Z" fill="url(#tailF)"/>
+<path d="M20 50 L8 47 L8 49 L20 52Z" fill="url(#wingFar)"/>
+<path d="M20 51 L9 54 L11 55 L22 53Z" fill="url(#wingTop)"/>
+<!-- FUSELAGE -->
+<path d="M14 54 Q11 54 11 51 Q11 48 14 48 L80 47 Q90 48 93 51 Q90 54 80 55Z" fill="url(#fus)"/>
+<!-- fuselage top highlight -->
+<path d="M16 49 L80 48 Q86 48.5 88 50 L80 50 L16 50.5Z" fill="#c4c8ce" opacity="0.5"/>
+<!-- nose cone -->
+<path d="M90 50 Q93 50.4 93 51 Q93 51.6 90 52Z" fill="#3a3e44"/>
+<!-- cockpit windows -->
+<path d="M82 49.5 Q86 50 87 51 L82 51.5Z" fill="#2a3a42"/>
+<!-- cabin window row -->
+<g fill="#3a4a52"><circle cx="30" cy="51" r="0.9"/><circle cx="36" cy="51" r="0.9"/><circle cx="42" cy="51" r="0.9"/><circle cx="48" cy="50.8" r="0.9"/><circle cx="54" cy="50.6" r="0.9"/><circle cx="60" cy="50.4" r="0.9"/><circle cx="66" cy="50.2" r="0.9"/><circle cx="72" cy="50" r="0.9"/></g>
+<!-- NEAR engine slung UNDER the near wing -->
+<!-- pylon connecting wing to engine -->
+<rect x="44" y="62" width="3" height="4" fill="#5a5e64"/>
+<!-- large turbofan nacelle hanging below the wing -->
+<ellipse cx="44" cy="68" rx="7" ry="4" fill="url(#eng)"/>
+<ellipse cx="38.5" cy="68" rx="2" ry="3.2" fill="#15151a"/>
+<ellipse cx="38.5" cy="68" rx="1" ry="1.8" fill="#3a3a38"/>
+<path d="M44 64.2 L50 64.2" stroke="#9a9ea4" stroke-width="0.8" opacity="0.5"/>
+<!-- NEAR wing (in front, swept back toward viewer, lower) -->
+<path d="M52 53 L30 68 L40 68 L62 54Z" fill="url(#wingTop)"/>
+<path d="M52 53 L30 68 L33 68 L55 54Z" fill="#9a9ea4" opacity="0.4"/>
+
+</svg>`;}
+function sIntact(){return`<svg viewBox="0 0 50 65" fill="none"><rect x="10" y="12" width="30" height="50" fill="#6a6a64"/><rect x="14" y="17" width="6" height="6" fill="#2a2a28"/><rect x="22" y="17" width="6" height="6" fill="#2a2a28"/><rect x="30" y="17" width="6" height="6" fill="#2a2a28"/><rect x="14" y="27" width="6" height="6" fill="#2a2a28"/><rect x="22" y="27" width="6" height="6" fill="#2a2a28"/><rect x="30" y="27" width="6" height="6" fill="#2a2a28"/><rect x="14" y="37" width="6" height="6" fill="#2a2a28"/><rect x="22" y="37" width="6" height="6" fill="#2a2a28"/><rect x="30" y="37" width="6" height="6" fill="#2a2a28"/><rect x="20" y="48" width="10" height="14" fill="#3a3a36"/></svg>`;}
+function sRubble(){return`<svg viewBox="0 0 50 65" fill="none"><path d="M10 62 L11 30 L18 28 L19 40 L24 22 L31 24 L30 38 L38 34 L40 62Z" fill="#4a4a44"/><rect x="14" y="40" width="5" height="5" fill="#2a2a28" transform="rotate(12 16 42)"/><rect x="26" y="36" width="5" height="5" fill="#2a2a28" transform="rotate(-8 28 38)"/><line x1="10" y1="62" x2="40" y2="62" stroke="#2a2a26" stroke-width="2"/><path d="M20 28 L22 18 L25 26" stroke="#555550" stroke-width="1.5" fill="none"/><circle cx="33" cy="20" r="1.5" fill="#5a5a54" opacity="0.5"/><circle cx="16" cy="22" r="1" fill="#5a5a54" opacity="0.5"/><path d="M8 58 Q6 50 9 52" stroke="#3a3a36" stroke-width="2" fill="none" opacity="0.6"/></svg>`;}
+
+// ── SVG THREAT FIGURES ──
+function tHeadscarf(fg,md,dk){return`<svg viewBox="0 0 50 80" fill="none"><circle cx="25" cy="12" r="8" fill="${fg}"/><path d="M14 10 Q10 14 11 22 Q13 30 25 31 Q37 30 39 22 Q40 14 36 10 Q33 5 25 5 Q17 5 14 10Z" fill="${dk}"/><path d="M36 10 Q44 16 42 26 Q38 33 25 34 Q12 33 8 26 Q6 16 14 10" fill="${dk}" opacity="0.45"/><path d="M14 30 Q10 34 10 42 L10 55 Q10 59 15 59 L35 59 Q40 59 40 55 L40 42 Q40 34 36 30Z" fill="${fg}"/><path d="M10 40 L4 57 Q3 61 6 62 Q9 63 10 59 L15 44" fill="${fg}"/><path d="M40 40 L46 57 Q47 61 44 62 Q41 63 40 59 L35 44" fill="${fg}"/><path d="M16 59 L14 74 Q14 77 17 77 Q20 77 20 74 L22 60" fill="${fg}"/><path d="M34 59 L36 74 Q36 77 33 77 Q30 77 30 74 L28 60" fill="${fg}"/></svg>`;}
+function tCouple(fg,md,dk){return`<svg viewBox="0 0 72 82" fill="none"><circle cx="18" cy="11" r="7" fill="${fg}"/><path d="M10 26 Q10 19 18 19 Q26 19 26 26 L26 48 Q26 52 22 52 L14 52 Q10 52 10 48Z" fill="${fg}"/><path d="M10 34 L4 51 Q3 55 6 56 Q9 57 10 53 L15 38" fill="${fg}"/><path d="M15 52 L13 69 Q13 72 16 72 Q19 72 19 69 L21 53" fill="${fg}"/><path d="M21 52 L23 69 Q23 72 20 72" fill="${fg}"/><circle cx="54" cy="11" r="7" fill="${fg}"/><path d="M46 26 Q46 19 54 19 Q62 19 62 26 L62 48 Q62 52 58 52 L50 52 Q46 52 46 48Z" fill="${fg}"/><path d="M62 34 L68 51 Q69 55 66 56 Q63 57 62 53 L57 38" fill="${fg}"/><path d="M51 52 L49 69 Q49 72 52 72 Q55 72 55 69 L57 53" fill="${fg}"/><path d="M57 52 L59 69 Q59 72 56 72" fill="${fg}"/><path d="M26 39 Q36 44 46 39" stroke="${fg}" stroke-width="4.5" stroke-linecap="round" fill="none"/></svg>`;}
+function tGroup(fg,md,dk){return`<svg viewBox="0 0 92 82" fill="none"><circle cx="12" cy="14" r="6" fill="${dk}"/><path d="M6 27 Q6 21 12 21 Q18 21 18 27 L18 46 Q18 49 15 49 L9 49 Q6 49 6 46Z" fill="${dk}"/><path d="M7 49 L6 63 Q6 66 9 66 Q12 66 12 63 L13 50" fill="${dk}"/><path d="M13 49 L14 63 Q14 66 11 66" fill="${dk}"/><circle cx="32" cy="11" r="7" fill="${fg}"/><path d="M24 25 Q24 18 32 18 Q40 18 40 25 L40 47 Q40 50 37 50 L27 50 Q24 50 24 47Z" fill="${fg}"/><path d="M24 33 L19 48 Q18 51 21 52 Q24 53 25 50 L29 37" fill="${fg}"/><path d="M26 50 L24 67 Q24 70 27 70 Q30 70 30 67 L32 51" fill="${fg}"/><path d="M32 50 L34 67 Q34 70 31 70" fill="${fg}"/><circle cx="58" cy="11" r="7" fill="${fg}"/><path d="M50 25 Q50 18 58 18 Q66 18 66 25 L66 47 Q66 50 63 50 L53 50 Q50 50 50 47Z" fill="${fg}"/><path d="M66 33 L71 48 Q72 51 69 52 Q66 53 65 50 L61 37" fill="${fg}"/><path d="M52 50 L50 67 Q50 70 53 70 Q56 70 56 67 L58 51" fill="${fg}"/><path d="M58 50 L60 67 Q60 70 57 70" fill="${fg}"/><circle cx="78" cy="14" r="6" fill="${dk}"/><path d="M72 27 Q72 21 78 21 Q84 21 84 27 L84 46 Q84 49 81 49 L75 49 Q72 49 72 46Z" fill="${dk}"/><path d="M73 49 L72 63 Q72 66 75 66 Q78 66 78 63 L79 50" fill="${dk}"/><path d="M79 49 L80 63 Q80 66 77 66" fill="${dk}"/></svg>`;}
+function tSleeping(fg,md,dk){return`<svg viewBox="0 0 92 58" fill="none"><ellipse cx="12" cy="20" rx="9" ry="9" fill="${fg}"/><path d="M4 22 Q4 17 9 16 Q11 15 13 15" stroke="${dk}" stroke-width="5" stroke-linecap="round" fill="none"/><path d="M20 22 Q36 15 56 17 Q70 18 82 22" stroke="${fg}" stroke-width="11" stroke-linecap="round" fill="none"/><path d="M20 25 Q36 30 56 28 Q70 27 82 29" stroke="${dk}" stroke-width="5" stroke-linecap="round" fill="none" opacity="0.55"/><line x1="2" y1="40" x2="90" y2="40" stroke="#2a2a28" stroke-width="2.5"/><rect x="18" y="40" width="68" height="6" rx="2" fill="#222220"/></svg>`;}
+function tFlag(fg,md,dk){return`<svg viewBox="0 0 58 88" fill="none"><circle cx="20" cy="11" r="8" fill="${fg}"/><path d="M11 27 Q11 20 20 20 Q29 20 29 27 L29 52 Q29 55 25 55 L15 55 Q11 55 11 52Z" fill="${fg}"/><path d="M11 34 L5 53 Q4 56 7 57 Q10 58 11 55 L16 38" fill="${fg}"/><path d="M15 55 L13 72 Q13 75 16 75 Q19 75 19 72 L21 56" fill="${fg}"/><path d="M21 55 L23 72 Q23 75 20 75" fill="${fg}"/><line x1="29" y1="8" x2="29" y2="40" stroke="${md}" stroke-width="2"/><rect x="29" y="8" width="24" height="18" rx="2" fill="${dk}"/><rect x="29" y="8" width="9" height="18" fill="${md}"/></svg>`;}
+function tSign(fg,md,dk){return`<svg viewBox="0 0 58 88" fill="none"><circle cx="22" cy="11" r="8" fill="${fg}"/><path d="M13 27 Q13 20 22 20 Q31 20 31 27 L31 52 Q31 55 27 55 L17 55 Q13 55 13 52Z" fill="${fg}"/><path d="M31 35 L37 54 Q38 57 35 58 Q32 59 31 56 L26 39" fill="${fg}"/><path d="M17 55 L15 72 Q15 75 18 75 Q21 75 21 72 L23 56" fill="${fg}"/><path d="M23 55 L25 72 Q25 75 22 75" fill="${fg}"/><line x1="13" y1="40" x2="13" y2="5" stroke="${md}" stroke-width="2"/><rect x="2" y="5" width="25" height="22" rx="2" fill="${dk}"/><line x1="6" y1="11" x2="23" y2="11" stroke="${fg}" stroke-width="1.5" opacity="0.45"/><line x1="6" y1="16" x2="20" y2="16" stroke="${fg}" stroke-width="1.5" opacity="0.45"/><line x1="6" y1="21" x2="22" y2="21" stroke="${fg}" stroke-width="1.5" opacity="0.45"/></svg>`;}
+function tHoodie(fg,md,dk){return`<svg viewBox="0 0 52 84" fill="none"><circle cx="26" cy="14" r="7" fill="${fg}"/><path d="M15 13 Q10 12 11 22 Q13 32 26 33 Q39 32 41 22 Q42 12 37 13 Q34 8 26 7 Q18 8 15 13Z" fill="${dk}"/><ellipse cx="26" cy="16" rx="5" ry="6" fill="${fg}" opacity="0.65"/><path d="M14 32 Q10 36 10 46 L10 60 Q10 65 16 65 L36 65 Q42 65 42 60 L42 46 Q42 36 38 32Z" fill="${dk}"/><path d="M10 44 L5 60 Q4 64 7 65 Q10 66 11 62 L15 48" fill="${dk}"/><path d="M42 44 L47 60 Q48 64 45 65 Q42 66 41 62 L37 48" fill="${dk}"/><path d="M17 65 L15 80 Q15 83 18 83 Q21 83 21 80 L23 66" fill="${fg}"/><path d="M35 65 L37 80 Q37 83 34 83 Q31 83 31 80 L29 66" fill="${fg}"/></svg>`;}
+function tElderly(fg,md,dk){return`<svg viewBox="0 0 58 84" fill="none"><circle cx="22" cy="10" r="8" fill="${fg}"/><path d="M13 25 Q11 20 14 18 Q17 16 22 16 Q27 16 30 18 Q33 20 31 26 Q29 37 26 43 Q24 47 22 47 Q20 47 18 43 Q15 37 13 25Z" fill="${fg}"/><path d="M13 30 L7 47 Q6 51 9 52 Q12 53 13 50 L18 35" fill="${fg}"/><path d="M18 47 L16 63 Q16 66 19 66 Q22 66 22 63 L24 48" fill="${fg}"/><path d="M26 47 L28 63 Q28 66 25 66 Q22 66 22 63" fill="${fg}"/><path d="M31 27 L35 45" stroke="${fg}" stroke-width="4" stroke-linecap="round"/><path d="M35 45 L42 76" stroke="${md}" stroke-width="2.5" stroke-linecap="round"/><path d="M38 76 Q42 81 46 76" stroke="${md}" stroke-width="2.5" stroke-linecap="round" fill="none"/></svg>`;}
+function tChild(fg,md,dk){return`<svg viewBox="0 0 48 72" fill="none"><circle cx="18" cy="8" r="5" fill="${fg}"/><path d="M12 20 Q12 15 18 15 Q24 15 24 20 L24 34 Q24 37 21 37 L15 37 Q12 37 12 34Z" fill="${fg}"/><path d="M12 26 L7 37 Q6 40 9 41 Q12 42 13 39 L16 29" fill="${fg}"/><path d="M24 24 L28 33 Q29 36 27 37 Q25 38 24 35 L21 27" fill="${fg}"/><path d="M13 37 L12 49 Q12 52 15 52 Q18 52 18 49 L19 38" fill="${fg}"/><path d="M21 37 L22 49 Q22 52 19 52 Q16 52 16 49" fill="${fg}"/><circle cx="29" cy="33" r="4" fill="${dk}"/><circle cx="27" cy="31" r="1.5" fill="${md}"/><rect x="26" y="34" width="5" height="7" rx="1.5" fill="${dk}"/><path d="M26 36 L23 41" stroke="${dk}" stroke-width="1.5" stroke-linecap="round"/><path d="M31 36 L34 41" stroke="${dk}" stroke-width="1.5" stroke-linecap="round"/></svg>`;}
+
+})();
+</script>
+</body>
+</html>

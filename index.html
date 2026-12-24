@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>VeriHuman</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101418);--ink:light-dark(#101418,#eef1f4);--dim:light-dark(#56606a,#a3adb7);--blue:#4a72b8}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow-x:clip}
+header{background:var(--blue);color:#fff}
+.in{max-width:1100px;margin:auto;padding:28px 16px}
+h1{font-size:38px;line-height:1.05;margin:0 0 8px}h2{font-size:24px;margin:0 0 4px}p{margin:0 0 16px;max-width:66ch}
+section p{color:var(--dim)}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:3px solid #ffb000;outline-offset:2px}
+.go{background:#fff;color:#1d3f7a;font-weight:600;padding:12px 20px;margin:0 8px 8px 0;min-height:44px;border-radius:3px}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px}
+.g button{text-align:left;font-size:13px}.g img{width:100%;aspect-ratio:1;display:block}
+#v{position:fixed;inset:0;background:var(--bg);display:none;flex-direction:column}#v.on{display:flex}
+#v>div{flex:1;min-height:0;display:flex}#v iframe{flex:1;border:0;background:#fff}#v img{margin:auto;max-width:100%;max-height:100%;object-fit:contain}
+#x{text-align:left;padding:10px 16px;min-height:44px;background:var(--blue);color:#fff;font-weight:600}
+#v.play #x{background:#000;color:#8a8f96;font-size:13px;font-weight:400;min-height:30px;padding:4px 16px}
+</style></head><body>
+<header><div class="in"><h1>VeriHuman</h1>
+<p>The current build and the earlier ones.</p>
+<button class="go" data-p="verihuman-6.html">Play VeriHuman</button><button class="go" id="clr">Clear for the next player</button><button class="go" id="shr" aria-pressed="false">Shared device: off</button><button class="go" data-p="verihuman-prototype-5.html">Version 5 (three runs)</button><button class="go" data-p="verihuman-prototype-3.html">Version 3 (hit or miss)</button><button class="go" data-p="verihuman-prototype.html">Old prototype (24 June)</button><button class="go" data-p="captcha_full.html">Open the image captcha (3 July)</button>
+<p>A few minutes, best with sound. Clear it before each new player, or switch on “Shared device” at an exhibition or in class. The game then erases the answers after three minutes without input. Recordings stay in the browser’s memory and are not uploaded.</p></div></header>
+<div id="v" role="dialog" aria-label="Viewer"><button id="x">Back</button><div id="b"></div></div>
+<script>{
+const v=document.getElementById('v'),b=document.getElementById('b');
+document.addEventListener('click',e=>{const t=e.target.closest('[data-p],[data-i]');if(!t)return;
+ let el;if(t.dataset.p){el=document.createElement('iframe');el.allow='microphone; autoplay';el.title=t.textContent;el.src=t.dataset.p}else{el=new Image();el.alt=t.textContent;el.src=t.dataset.i}
+ b.replaceChildren(el);v.classList.add('on');v.classList.toggle('play',!!t.dataset.p);document.getElementById('x').textContent=t.dataset.p?'Leave':'Back';document.body.style.overflow='hidden'});
+const shr=document.getElementById('shr'),shOn=()=>{try{return localStorage.getItem('vs_shared')==='1'}catch(_){return false}},shPaint=()=>{shr.textContent='Shared device: '+(shOn()?'on':'off');shr.setAttribute('aria-pressed',shOn())};shr.onclick=()=>{try{localStorage.setItem('vs_shared',shOn()?'0':'1')}catch(_){}shPaint()};shPaint();
+document.getElementById('clr').onclick=e=>{try{Object.keys(localStorage).filter(k=>k.startsWith('vh_')).forEach(k=>localStorage.removeItem(k));e.target.textContent='Cleared'}catch(_){e.target.textContent='Could not clear'}setTimeout(()=>e.target.textContent='Clear for the next player',2000)};
+const close=()=>{b.replaceChildren();v.classList.remove('on');document.body.style.overflow=''};
+document.getElementById('x').onclick=close;addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+}</script></body></html>
