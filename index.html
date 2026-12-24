@@ -395,7 +395,7 @@ function thermal(x,v){const[near,soft]=v.dive?[1,v.dive.soft]:v.z>2?lens(v):[1,0
     x.drawImage(grainC,-Math.random()*90,-Math.random()*90,512,512);x.fillStyle='rgba(0,0,0,.055)';for(let y=0;y<HH;y+=3)x.fillRect(0,y,W,1);if(Math.random()<.05){x.fillStyle='rgba(255,255,255,.13)';x.fillRect(0,Math.random()*HH,W,1.5);}
     const e=x.createRadialGradient(W/2,HH/2,HH*.42,W/2,HH/2,HH*.86);e.addColorStop(0,'rgba(0,0,0,0)');e.addColorStop(1,'rgba(0,0,0,.6)');x.fillStyle=e;x.fillRect(0,0,W,HH);}; // plain version for devices without WebGL
   x.setTransform(DPR,0,0,DPR,0,0);x.imageSmoothingEnabled=true;
-  if(skin<1){const up=v.air&&v.air.mix>0,live=up&&v.air.mix>=1?null:irScene(X,Y,h,v.ph,t,v.bows,v.looks,v.dive);if(up&&(live||v.air.mix>=.5))irPost(x,aerial(v,live,X,Y,t),t,0);else if(live){irPost(x,live,t,soft,g=>birds(g,v),h,v.dive);if(IRG.face)withhold(x,IRG.face);}else flat();
+  if(skin<1){const up=v.air&&v.air.mix>0,live=up&&v.air.mix>=1?null:irScene(X,Y,h,v.ph,t,v.bows,v.looks,v.dive);if(up&&(live||v.air.mix>=.5))irPost(x,aerial(v,live,X,Y,t),t,0,g=>trees(g,v));else if(live){irPost(x,live,t,soft,g=>{trees(g,v);birds(g,v);},h,v.dive);if(IRG.face)withhold(x,IRG.face);}else flat();
     x.strokeStyle='rgba(255,255,255,.75)';x.lineWidth=1.2;x.beginPath();for(const[a,b,c,d]of[[14,14,1,1],[W-14,14,-1,1],[14,HH-14,1,-1],[W-14,HH-14,-1,-1]]){x.moveTo(a+c*16,b);x.lineTo(a,b);x.lineTo(a,b+d*16);}x.moveTo(W/2-9,HH/2);x.lineTo(W/2-3,HH/2);x.moveTo(W/2+3,HH/2);x.lineTo(W/2+9,HH/2);x.moveTo(W/2,HH/2-9);x.lineTo(W/2,HH/2-3);x.moveTo(W/2,HH/2+3);x.lineTo(W/2,HH/2+9);x.stroke();x.fillStyle='rgba(255,255,255,.8)';x.font='600 10px '+'ui-monospace,Menlo,Consolas,monospace';x.textAlign='left';x.textBaseline='alphabetic';x.fillText('IR  WHITE HOT',22,28);x.textAlign='right';x.fillText(v.clock||new Date().toLocaleTimeString('en-GB'),W-22,28);if(close&&!v.air){x.textAlign='left';x.fillText((v.dive?v.dive.x:z*1.5).toFixed(1)+'x',22,HH-20);}}
   if(skin>0){x.save();x.globalAlpha=skin;x.drawImage(toyland(),(0-cx)*z+W/2,(0-cy)*z+HH/2,900*z,760*z);x.translate(X-h*.16,feet);x.scale(v.dir||1,1);const hy=-h*.36;let ga=1,gc=1,pc=ph*1.62+.9;if(close){const P=plan(v.bows||[]),sp=q=>Math.min(1.2,(P.at(q,v.ph+.06)-P.at(q,v.ph-.06))/.12/CRUISE);ga=Math.max(0,sp(P.xa));gc=Math.max(0,sp(P.xc));pc=v.ph/KIDW.T*Math.PI;}
     buddy(x,0,0,h,ph,'#ffc53d',ga,[h*.32,hy]);buddy(x,h*.52,h*.05,h*.64,pc,'#ff8f5a',gc,[-h*.2,hy-h*.05],true);x.restore();}
@@ -590,8 +590,8 @@ float bush(vec3 p,vec3 c,float r){float d=length((p-c)*vec3(1.,1.15,1.))-r;if(d>
 void main(){Hf=face[1];Hu=normalize(hu[1]-Hf*dot(hu[1],Hf));Hr=cross(Hf,Hu);CX=17.2-X0;Ju=normalize(hu[0]-face[0]*dot(hu[0],face[0]));Jr=cross(face[0],Ju);vec2 uv=(gl_FragCoord.xy-res*.5)/ppm;vec3 rq=R*uv.x+U*uv.y;float bk=min(26.,D),pw=1./ppm;vec3 o=P0+rq*(1.-bk/D)-F*bk,d=normalize(F+rq/D);float tg=-o.y/d.y;vec3 g=o+d*tg;float wx=g.x+X0,T;
  // ---- ground ----
  float n=fb(vec2(wx*1.1,g.z*1.1)),fine=vn(vec2(wx*16.,g.z*16.)),n2=fb(vec2(wx*.32+9.,g.z*.32));
- float edge=2.55+(vn(vec2(wx*.8,3.))-.5)*.5+(vn(vec2(wx*3.,7.))-.5)*.2+(vn(vec2(wx*13.,g.z*13.))-.5)*.22;float road=1.-smoothstep(edge-.1,edge+.12,-g.z);float walk=smoothstep(2.5,2.53,g.z);
- float grass=.215+.05*n+.09*vn(vec2(wx*7.,g.z*9.))*vn(vec2(wx*23.,g.z*21.))+.04*n2+.03*(fine-.5);
+ float edge=2.55+(vn(vec2(wx*.8,3.))-.5)*.5+(vn(vec2(wx*3.,7.))-.5)*.2+(vn(vec2(wx*13.,g.z*13.))-.5)*.22;float road=1.-smoothstep(edge-.14,edge+.2,-g.z+.1*(fine-.5));float walk=smoothstep(2.5,2.53,g.z);
+ float grass=.236+.05*(n-.5)+.05*(n2-.5)+.022*(vn(vec2(wx*2.1+g.z*.6,g.z*11.))-.5)+.05*(vn(vec2(wx*19.,g.z*23.))-.5)*vn(vec2(wx*3.,g.z*3.))+.06*smoothstep(.66,.8,fb(vec2(wx*.6+17.,g.z*.8)));
  float asp=.362+.03*(n-.5)+.05*(n2-.5)+.02*(fine-.5)+.022*(vn(vec2(wx*.13,g.z*4.))-.5)+.014*(vn(vec2(wx*.4,g.z*13.))-.5);
  for(int i=0;i<2;i++){float z0=i==0?-.95:.75;asp+=(.014+.012*vn(vec2(wx*.7,z0*9.)))*exp(-pow((g.z-z0-.06*vn(vec2(wx*.5,1.)))*3.8,2.));}
  {float jz=g.z+.12+.05*(vn(vec2(wx*.9,5.))-.5)+.02*(vn(vec2(wx*7.,2.))-.5);asp-=.05*smoothstep(.035,.01,abs(jz))*(.35+.65*vn(vec2(wx*2.,8.)));asp+=.014*sign(jz);} // where two lanes of asphalt meet
@@ -603,15 +603,16 @@ void main(){Hf=face[1];Hu=normalize(hu[1]-Hf*dot(hu[1],Hf));Hr=cross(Hf,Hu);CX=1
  {float r=length(vec2(mod(wx,32.)-7.-9.*floor(wx/32.),g.z-1.5+.9*floor(wx/32.)));asp=mix(asp,min(asp+.05,.42)+.03*step(.5,fract(g.x*11.+X0*11.))*step(.5,fract(g.z*11.)),smoothstep(.29,.27,r));asp-=.1*exp(-pow((r-.3)*45.,2.));
   asp-=.12*smoothstep(.2,.18,abs(mod(wx+3.,16.)-8.))*step(2.2,g.z)*step(.5,fract(wx*14.));}
  T=mix(grass,asp,road);T-=.035*exp(-pow((-g.z-edge)*9.,2.))*vn(vec2(wx*2.,70.));
- {float sx=wx+.3*step(.5,fract(g.z/1.2)),jt=min(abs(fract(sx/.6)-.5),abs(fract((g.z-2.68)/.6)-.5));jt=.5-jt;float lw=max(.008,pw*.9);float slab=.36+.022*h1(floor(vec2(sx/.6,(g.z-2.68)/.6))+7.)+.03*(n-.5)+.015*(fine-.5)-.05*min(1.,.02/lw)*smoothstep(lw*1.6,.0,(.5-jt)*.6)*step(2.68,g.z);
-  slab=mix(.43+.04*fine-.08*smoothstep(.49,.498,abs(fract(wx/.9)-.5)),slab,smoothstep(2.66,2.69,g.z));slab=mix(slab,.318+.045*(n-.5)+.05*(n2-.5)+.02*(fine-.5)+.03*(vn(vec2(wx*.11,g.z*.17))-.5),step(3.98,g.z));T=mix(T,slab,walk);T-=.09*exp(-pow((g.z-2.49)*22.,2.));}
+ {float sx=wx+.3*step(.5,fract(g.z/1.2)),jt=min(abs(fract(sx/.6)-.5),abs(fract((g.z-2.68)/.6)-.5));jt=.5-jt;float lw=max(.008,pw*.9);float slab=.352+.016*h1(floor(vec2(sx/.6,(g.z-2.68)/.6))+7.)+.03*(n-.5)+.015*(fine-.5)-.02*min(1.,.02/lw)*vn(vec2(wx*1.3,g.z*3.)+4.)*smoothstep(lw*1.6,.0,(.5-jt)*.6)*step(2.68,g.z);
+  slab=mix(.405+.05*fine+.05*(vn(vec2(wx*1.7,3.))-.5)+.05*(vn(vec2(wx*9.,g.z*9.))-.5)-.05*smoothstep(.485,.498,abs(fract(wx/.9)-.5))*h1(vec2(floor(wx/.9),5.)),slab,smoothstep(2.66,2.69,g.z));slab=mix(slab,.318+.045*(n-.5)+.05*(n2-.5)+.02*(fine-.5)+.03*(vn(vec2(wx*.11,g.z*.17))-.5),step(3.98,g.z));T=mix(T,slab,walk);T-=(.03+.1*vn(vec2(wx*3.7,31.)))*exp(-pow((g.z-2.49-.02*vn(vec2(wx*6.,2.)))*20.,2.));}
  T+=.05*smoothstep(.86,.95,vn(vec2(wx*5.,g.z*5.+11.)))*(1.-road)*(1.-walk);
  {vec2 l=vec2(wx,g.z)*5.,c=floor(l),f=fract(l)-.5;float k=h1(c+3.),near=exp(-pow((g.z-2.28)*2.6,2.))+.07;vec2 o=f-vec2(h1(c+11.),h1(c+23.))*.5+.25;float a=k*40.;o=vec2(o.x*cos(a)-o.y*sin(a),(o.x*sin(a)+o.y*cos(a))*2.2);
   T+=(h1(c+31.)>.4?.05:-.06)*smoothstep(.24,.12,length(o))*step(k,near*.6)*step(g.z,2.42)*step(-1.9,g.z);} // leaves and litter, blown into the gutter
+ {float big=fb(vec2(wx*.09+g.z*.05+3.,g.z*.16+8.))-.5,sl=mod(wx-g.z*.7+9.,43.)-21.5;T+=.2*big*(.4+.6*road);T-=.05*smoothstep(-4.2,-3.1,sl)*smoothstep(4.6,2.6,sl)*(1.-.35*vn(vec2(wx*.7,g.z*.7)));T+=.03*smoothstep(1.1,.0,abs(g.z-3.75))*step(2.5,g.z);}
  for(int i=0;i<14;i++){vec2 q=g.xz-fp[i].xy;q.x/=fp[i].w;q.y/=fp[i].w*.42;T+=fp[i].z*exp(-dot(q,q)*1.6);}
  {vec2 c=vec2(wx-19.8,g.z-7.7);float dd=length(max(abs(c+vec2(.2,0.))-vec2(1.8,.58),0.));T-=.17*smoothstep(.34,.05,dd);T+=.13*exp(-pow((c.x-1.25)*1.5,2.)-pow(c.y*1.25,2.))+.12*exp(-pow((c.x+2.3)*3.,2.)-pow((c.y+.4)*4.,2.));} // under the car, and where the exhaust was
  // ---- wall, analytic ----
- float tw=(3.7-o.z)/d.z;vec3 w=o+d*tw;float hit=1e4;if(d.z>0.&&w.y<.95&&w.y>0.&&tw<tg){hit=tw;float b=mod((w.x+X0),.62);T=.31+.06*fb(vec2((w.x+X0)*2.,w.y*4.))-.035*min(1.,.022/pw)*smoothstep(max(.03,pw*1.4),.0,min(b,.62-b))-.02*smoothstep(max(.02,pw*1.4),.0,abs(mod(w.y,.31)-.04))+.04*w.y;}
+ float tw=(3.7-o.z)/d.z;vec3 w=o+d*tw;float hit=1e4;if(d.z>0.&&w.y<.95&&w.y>0.&&tw<tg){hit=tw;float b=mod((w.x+X0),.62);T=.295+.09*(fb(vec2((w.x+X0)*.9,w.y*2.))-.3)+.04*(vn(vec2((w.x+X0)*.23,7.))-.5)-.03*smoothstep(.5,.9,vn(vec2((w.x+X0)*4.,w.y*.7)))-.014*min(1.,.022/pw)*smoothstep(max(.03,pw*1.4),.0,min(b,.62-b))-.007*smoothstep(max(.02,pw*1.4),.0,abs(mod(w.y,.31)-.04))+.04*w.y;}
  float tp=(.95-o.y)/d.y;vec3 q=o+d*tp;if(q.z>3.7&&q.z<3.98&&tp<min(hit,tg)){hit=tp;T=.24+.05*vn(vec2((q.x+X0)*4.,q.z*9.));}
  float best=min(hit,tg);
  // ---- scenery: parked car, bushes ----
@@ -666,11 +667,12 @@ void main(){Hf=face[1];Hu=normalize(hu[1]-Hf*dot(hu[1],Hf));Hr=cross(Hf,Hu);CX=1
      T+=.085*smoothstep(.55,1.,seam);T+=.1*exp(-dot(p-nb,p-nb)*260.);}
    else if(!k&&mhand(p)<.004)T=.8;
    else if(!k&&mhead(p)<.005){vec3 q=ml(p);float s=abs(q.x),b=q.y,H=mhair(q);
-     float f=.72-.22*exp(-pow((s-3.1)/1.4,2.)-pow((b+.4)/.75,2.))-.13*exp(-pow(q.x/1.1,2.)-pow((b+3.7)/1.,2.))-.15*exp(-pow(q.x/2.1,2.)-pow((b+7.1)/.45,2.));T=mix(f,.4+.16*vn(vec2(q.x*2.3+3.,q.z*.6+b*.4)),H);}
+     float f=.72-.22*exp(-pow((s-3.1)/1.4,2.)-pow((b+.4)/.75,2.))-.13*exp(-pow(q.x/1.1,2.)-pow((b+3.7)/1.,2.))-.15*exp(-pow(q.x/2.1,2.)-pow((b+7.1)/.45,2.));T=mix(f,.375+.1*vn(vec2(q.x*2.3+3.,q.z*.6+b*.4)),H);}
+   else if(!k&&scarf(p)<.005)T=.45+.1*vn(vec2(p.x*40.+p.z*30.,p.y*60.));
    else if(!k&&p.y>min((A[0].y+B[0].y)*.5,1.)-.3){vec3 pv=(A[0].xyz+B[0].xyz)*.5;float ar=marms(p),y=p.y-pv.y,fold=vn(vec2(p.x*13.+p.z*7.,p.y*11.))-.5,wool=vn(vec2(p.x*47.-p.z*31.,p.y*47.))-.5;T=.56+.1*fold+.04*wool;
      if(ar<.006){float e=min(length(p-B[9].xyz),length(p-B[12].xyz));T+=.035+.06*exp(-e*e*220.)+.05*smoothstep(.075,.03,min(length(p-B[10].xyz),length(p-B[13].xyz)));}
      else{T-=.19*smoothstep(.04,.004,ar)*smoothstep(.06,.2,min(length(p-A[9].xyz),length(p-A[12].xyz)));vec3 u=normalize(B[1].xyz-A[1].xyz),fw=normalize(cross(u,B[2].xyz-A[2].xyz));fw*=sign(dot(fw,face[0])+.3);float wy=dot(p-pv,u)-.1,sd=dot(p-pv,normalize(cross(u,fw))),fr=step(.0,dot(p-pv,fw));T-=.1*exp(-wy*wy*2200.);T+=.05*smoothstep(-.12,-.24,wy);T+=.08*fr*exp(-sd*sd*5000.);T-=.05*exp(-pow((abs(sd)-.09)*60.,2.)-pow((wy+.09)*28.,2.));T-=.05*smoothstep(.0,-.12,wy)*smoothstep(.35,.7,vn(vec2(sd*26.,wy*3.)));T+=.05*exp(-pow((wy-.24)*9.,2.));} // the shadow of the sleeve, the belt, the warmer hem
-     vec3 nk=p-hc[0]+Ju*.13;T+=.09*exp(-dot(nk,nk)*130.);if(scarf(p)<.005)T=.46+.12*vn(vec2(p.x*40.+p.z*30.,p.y*60.));}
+     vec3 nk=p-hc[0]+Ju*.13;T+=.09*exp(-dot(nk,nk)*130.);{vec3 u=normalize(B[1].xyz-A[1].xyz);float up=dot(p-pv,u);T-=.07*(1.-smoothstep(.0,.05,length(p-hc[0])-.115))+.05*smoothstep(.3,.9,u.y<.85?1.:0.)*smoothstep(.05,.0,abs(up-.02));}}
    else{ // trousers: warmer where the cloth is tight, over the knee and the thigh. The shoes are cold, and the sole is colder
      float z=k?.74:1.,s0,s1,k0,k1,n0;if(k){s0=shoe(p,B[19],A[20],B[20],z);s1=shoe(p,B[22],A[23],B[23],z);k0=min(length(p-B[18].xyz),length(p-B[21].xyz));n0=min(length(p-B[19].xyz),length(p-B[22].xyz));}
      else{s0=shoe(p,B[4],A[5],B[5],z);s1=shoe(p,B[7],A[8],B[8],z);k0=min(length(p-B[3].xyz),length(p-B[6].xyz));n0=min(length(p-B[4].xyz),length(p-B[7].xyz));}
@@ -752,6 +754,16 @@ function birds(g,v){const l=(v.looks||[]).find(l=>l[2]===1);if(!l||!IRG||!IRG.pj
     for(const e of[1,-1]){const wy=.14*Math.sin(b),wz=.03+.14*Math.cos(b),ty=wy+.19*fold*Math.sin(h),tz=wz+.19*fold*Math.cos(h);poly(e*Math.cos(a)>0?'#808080':'#767676',P(.075,.03*e,.01),P(.1,wz*e,wy),P(-.02,tz*e,ty),P(-.07,(wz+.05)*e,wy),P(-.07,.03*e,0));}
     poly('#6c6c6c',P(-.08,.022,0),P(-.2,.05,-.01),P(-.21,0,-.01),P(-.2,-.05,-.01),P(-.08,-.022,0));g.lineCap='round';
     for(const[x0,x1,w,col]of[[-.09,.06,.085,'#949494'],[.06,.125,.05,'#a4a4a4']]){const m=P(x0,0,0),n=P(x1,0,x1>.1?.015:0);g.strokeStyle=col;g.lineWidth=w*o[2];g.beginPath();g.moveTo(m[0],m[1]);g.lineTo(n[0],n[1]);g.stroke();}}}
+/* Bare trees, in winter. Every branch has its place in space, so they shift against the street as the camera moves.
+   Two stand on the near side: for a moment the two people walk behind the twigs. [x, z, height, seed] */
+const TREES=[[7,-4.3,4.2,3],[14.6,5,4.6,5],[21.6,-3.7,5.5,8],[27.5,4.9,4.2,13],[36.2,-3.7,5.3,21],[41,5.1,4.8,34],[51.8,-3.9,4.3,55],[58.5,4.9,4.4,89],[66,-4,5.6,7],[74,5,4.6,17],[-4,5,4.8,29]].map(([x,z,H,seed])=>{const R=rnd(seed*7919),L=[];
+  (function grow(p,d,l,w,n){const e=nrm([d[0]+(R()-.5)*.3,d[1]+.05,d[2]+(R()-.5)*.3]),m=V(p,e,l*.52),q=V(m,nrm([e[0]+(R()-.5)*.35,e[1]+.08,e[2]+(R()-.5)*.35]),l*.48);L.push([p,m,w,w*.86],[m,q,w*.86,w*.72]);if(!n)return;
+    const c=n===(z<0?6:5)?3:2+(R()<.4),a0=R()*7;for(let i=0;i<c;i++){const a=a0+i*6.283/c+(R()-.5)*.9,t=.42+R()*.5,k=nrm([Math.cos(a),0,Math.sin(a)]);grow(i?V(m,V(q,m,-1),.35+R()*.65):q,nrm([e[0]*Math.cos(t)+k[0]*Math.sin(t),e[1]*Math.cos(t)+.12,e[2]*Math.cos(t)+k[2]*Math.sin(t)]),l*(.62+R()*.2),w*.62,n-1);}})([x,0,z],[(R()-.5)*.12,1,(R()-.5)*.12],H*.3,.15,z<0?6:5);return{x,z,H,L};});
+function trees(g,v){if(!IRG||!IRG.pj)return;const A=1-(v.air&&v.air.mix||0),P=plan(v.bows||[],v.looks),x0=P.at(P.xa,v.ph);if(A<=0)return;g.save();g.lineCap='round';
+  for(const T of TREES){const b=IRG.pj([T.x-x0,T.H*.5,T.z]);if(b[0]<-b[2]*3.2||b[0]>300+b[2]*3.2||b[1]<-b[2]*4||b[1]>250+b[2]*4||b[2]>150)continue;
+    const at=p=>{const k=p[1]/T.H,s=.05*k*k;return IRG.pj([p[0]-x0+s*Math.sin(v.t*1.1+T.x+p[1]),p[1],p[2]+s*Math.sin(v.t*.83+p[0]*2)]);};
+    for(const[p,q,w0,w1]of T.L){const a=at(p),c=at(q),w=(w0+w1)*.5*a[2],thin=Math.min(1,w/.75),u=w0>.05?80:70;g.globalAlpha=A*(.22+.63*thin);g.strokeStyle=grey(u);g.lineWidth=Math.max(.6,w);g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(c[0],c[1]);g.stroke();}}
+  g.restore();}
 const ACC=canvas(300,250),BLUR=canvas(60,50);let accT=-9;
 /* The camera, matched to real infrared drone footage (HIT-UAV, Suo et al., Scientific Data 2023): people near white at 225 of 255, asphalt at 138,
    hardly any grain, a dark rim where the electronics sharpen, a soft fall-off to the corners.
