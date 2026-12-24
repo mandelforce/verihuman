@@ -618,7 +618,7 @@ void main(){Hf=face[1];Hu=normalize(hu[1]-Hf*dot(hu[1],Hf));Hr=cross(Hf,Hu);CX=1
  T+=.05*smoothstep(.86,.95,vn(vec2(wx*5.,g.z*5.+11.)))*(1.-road)*(1.-walk);
  {vec2 l=vec2(wx,g.z)*5.,c=floor(l),f=fract(l)-.5;float k=h1(c+3.),near=exp(-pow((g.z-2.28)*2.6,2.))+.07;vec2 o=f-vec2(h1(c+11.),h1(c+23.))*.5+.25;float a=k*40.;o=vec2(o.x*cos(a)-o.y*sin(a),(o.x*sin(a)+o.y*cos(a))*2.2);
   T+=(h1(c+31.)>.4?.05:-.06)*smoothstep(.24,.12,length(o))*step(k,near*.6)*step(g.z,2.42)*step(-1.9,g.z);} // leaves and litter, blown into the gutter
- {float big=fb(vec2(wx*.09+g.z*.05+3.,g.z*.16+8.))-.5,sl=mod(wx-g.z*.7+9.,43.)-21.5;T+=.2*big*(.4+.6*road);T-=.05*smoothstep(-4.2,-3.1,sl)*smoothstep(4.6,2.6,sl)*(1.-.35*vn(vec2(wx*.7,g.z*.7)));}
+ {float big=fb(vec2(wx*.09+g.z*.05+3.,g.z*.16+8.))-.5,sl=mod(wx-g.z*.7+9.,43.)-21.5;T+=.2*big*(.4+.6*road);sl+=2.6*(vn(vec2(wx*.35,g.z*.35+5.))-.5);T-=.045*smoothstep(-6.5,-1.2,sl)*(1.-smoothstep(1.2,6.5,sl))*(1.-.35*vn(vec2(wx*.7,g.z*.7)));}
  for(int i=0;i<14;i++){vec2 q=g.xz-fp[i].xy;q.x/=fp[i].w;q.y/=fp[i].w*.42;T+=fp[i].z*exp(-dot(q,q)*1.6);}
  {vec2 c=vec2(wx-19.8,g.z-7.7);float dd=length(max(abs(c+vec2(.2,0.))-vec2(1.8,.58),0.));T-=.17*smoothstep(.34,.05,dd);T+=.13*exp(-pow((c.x-1.25)*1.5,2.)-pow(c.y*1.25,2.))+.12*exp(-pow((c.x+2.3)*3.,2.)-pow((c.y+.4)*4.,2.));} // under the car, and where the exhaust was
  float best=tg;
@@ -751,16 +751,32 @@ const BAR=new URLSearchParams(location.search).has('bar');
 function withhold(x,[fx,fy,r,sx=0,sy=0,roll=0]){if(!BAR)return;const k=W/300;x.save();x.translate((fx+sx*r)*k,(fy+(sy-.08)*r)*k);x.rotate(roll);x.fillStyle='#000';x.fillRect(-1.42*r*k,-.42*r*k,2.84*r*k,.84*r*k);x.restore();}
 /* what the sensor and the video link do to that picture */
 const SENS=canvas(300,250),SOFT=canvas(150,125),NOISE=[];
-/* Three pigeons cross the street just before the second look. The child's eyes follow them up, and there it is. */
-const FLOCK=[[0,0,0,1,8.1,0],[.16,.95,-.35,1.12,8.9,2],[.27,-.75,.4,.9,7.6,4]]; // delay, side, height, speed, wing beats, own rhythm
-function birds(g,v){const l=(v.looks||[]).find(l=>l[2]===1);if(!l||!IRG||!IRG.pj)return;const u=v.ph-l[0]+.8;if(u<0||u>1.8)return;const J=IRG.pj;
-  for(const[d,dx,dy,k,hz,own]of FLOCK){const q=u-d;if(q<0)continue;const at=q=>[2.9+dx-q*(2.2+.9*Math.sin(own+q*1.7))+.3*Math.sin(q*4+own),.8+dy+q*.9+q*q*.9+.05*Math.sin(q*hz*6.28+own-1.2),3.9-q*6.2*k],c=at(q),o=J(c);if(o[0]<-40||o[0]>340||o[1]<-40||o[1]>290)continue;
-    const f=nrm(V(at(q+.05),c,-1)),turn=.35*Math.sin(q*3+own),s0=nrm(cross(f,[0,1,0])),up=nrm(V(cross(s0,f),s0,turn)),s=nrm(cross(f,up)),a=q*hz*6.283+own,P=(x,z,y)=>J(V(V(V(c,f,x),s,z),up,y));
-    // the arm of the wing leads, the hand follows a moment later and folds on the way up
-    const b=.62*Math.sin(a)+.12,h=b+.75*Math.sin(a-1.1),fold=.62+.38*Math.max(0,-Math.cos(a+.3)),poly=(c,...p)=>{g.fillStyle=c;g.beginPath();p.forEach((v,i)=>i?g.lineTo(v[0],v[1]):g.moveTo(v[0],v[1]));g.closePath();g.fill();};
-    for(const e of[1,-1]){const wy=.14*Math.sin(b),wz=.03+.14*Math.cos(b),ty=wy+.19*fold*Math.sin(h),tz=wz+.19*fold*Math.cos(h);poly(e*Math.cos(a)>0?'#808080':'#767676',P(.075,.03*e,.01),P(.1,wz*e,wy),P(-.02,tz*e,ty),P(-.07,(wz+.05)*e,wy),P(-.07,.03*e,0));}
-    poly('#6c6c6c',P(-.08,.022,0),P(-.2,.05,-.01),P(-.21,0,-.01),P(-.2,-.05,-.01),P(-.08,-.022,0));g.lineCap='round';
-    for(const[x0,x1,w,col]of[[-.09,.06,.085,'#949494'],[.06,.125,.05,'#a4a4a4']]){const m=P(x0,0,0),n=P(x1,0,x1>.1?.015:0);g.strokeStyle=col;g.lineWidth=w*o[2];g.beginPath();g.moveTo(m[0],m[1]);g.lineTo(n[0],n[1]);g.stroke();}}}
+/* Five pigeons peck beside the broken kerb. The two come too close, and they burst up and away, just before the second look: the child's eyes
+   follow them up, and there it is. They stand in the street like everything else. Nobody switches them off, they fly until they are out of the picture. */
+const FLOCK=[[2.7,1.5,0,2.5,.55,8.6,0],[3.25,.75,.13,-.4,.95,9.3,2.1],[3.5,1.95,.24,1.2,.35,8.2,4],[4.1,1.25,.42,3.6,.75,9,5.2],[4.5,2.05,.78,-1.1,.15,8.4,1.2]]; // ahead, side, delay, facing, flies towards, wing beats, own rhythm
+const flockOf=(P,l)=>({t:l[0]-.8,x:P.at(P.xa,l[0]-.8)});
+function pigeon(tm,[bx,bz,d,face,to,hz,own],F){const q=tm-F.t-d,g=Math.min(tm,F.t+d),w=.1*(g-F.t+.75*Math.sin(g*1.3+own)),turn=face+.3*Math.sin(g*.55+own); // on foot: a few steps, a stop, a few steps
+  let x=F.x+bx+Math.cos(face)*w,z=bz-Math.sin(face)*w,y=.12,a=turn,c=0,v=0;
+  if(q>0){const D=((to-turn+9.4248)%6.2832+6.2832)%6.2832-3.1416,n=Math.ceil(q/.02),h=q/n;for(let i=0;i<n;i++){const t=(i+.5)*h;v=1.6+7.6*(1-Math.exp(-t/.75));c=.2+.95*Math.exp(-t/.5)+.05*Math.sin(t*2.3+own);a=turn+D*mj(t/.42)+.22*Math.sin(t*1.5+own)*mj(t/.9);x+=Math.cos(a)*Math.cos(c)*v*h;z-=Math.sin(a)*Math.cos(c)*v*h;y+=Math.sin(c)*v*h;}}
+  return{q,x,y,z,a,c,v};}
+function birds(g,v){if(!IRG||!IRG.pj)return;const P=plan(v.bows||[],v.looks),l=(v.looks||[]).find(l=>l[2]===1),F=v.flock||(l&&flockOf(P,l));if(!F||v.ph>F.t+14)return;const x0=P.at(P.xa,v.ph),J=IRG.pj;g.save();g.lineCap=g.lineJoin='round';
+  for(const B of FLOCK){const b=pigeon(v.ph,B,F),{q}=b,own=B[6],hz=B[5],C=[b.x-x0,b.y,b.z],o=J(C);if(o[2]>400||o[0]<-o[2]||o[0]>300+o[2]||o[1]<-o[2]||o[1]>250+o[2])continue;
+    const fly=q>0,air=fly?mj(q/.12):0,pitch=fly?.2+.75*b.c*Math.exp(-q/.7):.22,f=[Math.cos(b.a)*Math.cos(pitch),Math.sin(pitch),-Math.sin(b.a)*Math.cos(pitch)],s0=nrm(cross(f,[0,1,0])),bank=fly?.45*Math.sin(q*1.5+own+1.2)*mj(q/.8):0,up=nrm(V(cross(s0,f),s0,bank)),s=nrm(cross(f,up)),bob=fly?.018*Math.sin(q*hz*6.283-1.2)*air:0,
+      M=(x,z,y)=>J(V(V(V(C,f,x),s,z),up,y+bob)),shape=(c,k,p)=>{g.globalAlpha=k;g.fillStyle=grey(c);g.beginPath();const n=p.length,m=i=>[(p[i%n][0]+p[(i+1)%n][0])/2,(p[i%n][1]+p[(i+1)%n][1])/2];g.moveTo(...m(0));for(let i=1;i<=n;i++)g.quadraticCurveTo(p[i%n][0],p[i%n][1],...m(i));g.fill();},
+      rod=(c,w,p)=>{g.globalAlpha=1;g.strokeStyle=grey(c);g.lineWidth=Math.max(.7,w*o[2]);g.beginPath();p.forEach((e,i)=>i?g.lineTo(e[0],e[1]):g.moveTo(e[0],e[1]));g.stroke();};
+    if(!fly&&b.y<.2){const e=J([C[0],0,C[2]]);shape(74,.5,[0,1,2,3,4,5].map(i=>[e[0]+Math.cos(i*1.047)*.15*o[2],e[1]+Math.sin(i*1.047)*.075*o[2]]));}
+    // the tail spreads for the start and closes again. Feathers keep the warmth in: only the body is bright
+    const fan=.03+.07*(fly?Math.exp(-q/.6)*air:0);shape(100,.95,[M(-.06,.025,0),M(-.15,fan,-.01),M(-.23,fan*1.15,-.015),M(-.24,0,-.015),M(-.23,-fan*1.15,-.015),M(-.15,-fan,-.01),M(-.06,-.025,0)]);
+    const wings=()=>{if(!fly){for(const e of[1,-1])shape(108,.9,[M(.06,.045*e,.03),M(.02,.062*e,.035),M(-.1,.045*e,.025),M(-.19,.012*e,.015),M(-.08,.01*e,.05),M(.03,.012*e,.055)]);return;}
+      // three moments within one exposure. Fast wings are a smear, slow ones at the turning points are sharp
+      const beat=q<.9?1:.8+.2*Math.sin(q*1.9+own),glide=mj((Math.sin(q*1.35+own*2)-.72)/.2)*mj((q-1.6)/.4);
+      for(let k=0;k<3;k++){const t=q-k*.011,a=t*hz*6.283-1.3,amp=(.62+.5*Math.exp(-q/.7))*beat*(1-glide),r=(.2+amp*Math.sin(a))*air+.1*glide,h=r+(.7*Math.sin(a-1.05)-.1)*(1-glide),fold=1-.42*Math.max(0,Math.cos(a-.2))*(1-glide),back=.05+.12*(1-fold);
+        for(const e of[1,-1]){const wy=.13*Math.sin(r),wz=.035+.13*Math.cos(r),ty=wy+.2*fold*Math.sin(h),tz=wz+.2*fold*Math.cos(h),my=wy*.5+ty*.5,mz=wz*.5+tz*.5;shape(Math.sin(r)>.45?126:118,.5,[M(.06,.03*e,.02),M(.095,wz*.6*e,wy*.6+.02),M(.1,wz*e,wy),M(.06-back*.4,mz*e,my),M(-back,tz*e,ty),M(-back-.035,tz*.97*e,ty),M(-.05-back*.5,mz*.95*e,my),M(-.075,wz*e,wy),M(-.075,.03*e,.01)]);}}};
+    if(fly)wings();
+    // on the ground the head goes down to the road, again and again, until the first one hears them
+    const wary=mj((v.ph-F.t+.75-own*.04)/.2),peck=fly?0:Math.pow(Math.max(0,Math.sin(v.ph*1.05+own*1.7)),.6)*(.62+.38*Math.sin(v.ph*8.2+own))*(1-wary),hx=fly?.135:.105+.035*peck,hy=fly?.012:.085*(1-peck)-.075*peck+.02*wary;
+    rod(124,.06,[M(-.1,0,0),M(-.03,0,0)]);rod(138,.094,[M(-.035,0,0),M(.035,0,.004)]);rod(146,.06,[M(.045,0,.012),M(hx-.02,0,hy*.8+.004)]);rod(156,.05,[M(hx,0,hy),M(hx+.012,0,hy)]);if(!fly)wings();}
+  g.restore();}
 /* Bare trees, in winter. Every branch has its place in space, so they shift against the street as the camera moves.
    Two stand on the near side: for a moment the two people walk behind the twigs. [x, z, height, seed] */
 const TREES=[[7,-4.3,4.2,3],[14.6,5,4.6,5],[21.6,-3.7,5.5,8],[27.5,4.9,4.2,13],[36.2,-3.7,5.3,21],[41,5.1,4.8,34],[51.8,-3.9,4.3,55],[58.5,4.9,4.4,89],[66,-4,5.6,7],[74,5,4.6,17],[-4,5,4.8,29]].map(([x,z,H,seed])=>{const R=rnd(seed*7919),L=[];
@@ -957,8 +973,9 @@ function stay(box,x,v){return new Promise(res=>{DOWN=STARE=-1;const st=Object.as
   function f(q){if((!held&&!away)||over)return;const dt=Math.min(.1,Math.max(0,(q-prev)/1000))*HURRY;prev=q;ms+=dt*1000;st.t+=dt;st.ph+=dt;
     // every half minute or so the adult bends down again
     const lb=st.bows.length?st.bows[st.bows.length-1]:st.ph0;if(!away&&(ms<22e3||ms>62e3)&&ms<LEAVE*1000-9000&&st.ph>lb+24){const ls=plan(st.bows,st.looks).stops.filter(q=>q<=st.ph).pop()||-9;st.bows=[...st.bows,Math.max(st.ph+1.1,ls+3.5)];}
+    // the second look is planned while the pigeons are still far outside the picture
     // after 30 seconds the child looks up, after 50 it looks up again. Planned well ahead, so that no foot is already in the air and they do not stop just before
-    const nl=st.looks.length;if(!away&&nl<2&&ms>=[25.5e3,45.5e3][nl]){const at=st.ph+[30,50][nl]-ms/1000,ls=plan(st.bows,st.looks).stops.filter(q=>q<=st.ph+.8).pop()||-9;st.looks=[...st.looks,[Math.max(at,ls+3.5),LOOKS[nl],nl]];}
+    const nl=st.looks.length;if(!away&&nl<2&&ms>=[25.5e3,41e3][nl]){const at=st.ph+[30,50][nl]-ms/1000,ls=plan(st.bows,st.looks).stops.filter(q=>q<=st.ph+.8).pop()||-9;st.looks=[...st.looks,[Math.max(at,ls+3.5),LOOKS[nl],nl]];if(nl)st.flock=flockOf(plan(st.bows,st.looks),st.looks[nl]);}
     // nobody has to be hit any more, so the operator goes wider, and the street comes into view
     const wide=mj((ms-4200)/420);if(!away){st.z=v.z+(5.3*(1-WIDE)-v.z)*wide;st.h=v.h+(158*(1-WIDE)-v.h)*wide;st.soft=wide*Math.exp(-Math.max(0,ms-4620)/280);}
     // still far at first; after a minute it is right above you
@@ -970,7 +987,7 @@ function stay(box,x,v){return new Promise(res=>{DOWN=STARE=-1;const st=Object.as
      first hardly at all and then all at once. The picture ends before it arrives. */
   function finish(){over=true;droneCut();cap('');say2.length=0;box.classList.remove('hold','on');for(const[t,fn]of L)removeEventListener(t,fn);
     const[near]=lens(st),h0=st.h*near,x0=st.z*near*1.5,x1=1.2,o=IRG&&IRG.o?[...IRG.o]:[0,0],t0=performance.now(),ph0=st.ph,tt=st.t,z0=st.z,WAITS=.3,FALLS=.75,END=1.9;let last=0;
-    atLast(st,Math.random());
+    atLast(st,Math.random());if(st.flock&&st.flock.t>st.ph+1)st.flock={...st.flock,t:st.ph+1}; // the pigeons hear it as well
     (function fall(q){if(!box.isConnected)return res(Math.round(ms/1000));const e=Math.max(0,(q-t0)/1000);st.ph=ph0+e;st.t=tt+e;const out=mj((e-WAITS)/.42),f=Math.max(0,e-FALLS),D=f<.9?FAR-17*f*f:FAR-13.77-30.6*(f-.9),zoom=x0*Math.pow(x1/x0,out);
       if(D>END){last=D;st.h=h0*zoom/x0*FAR/D;st.z=Math.min(60,z0*near*st.h/h0);st.dive={D,o,x:zoom,k:mj((e-WAITS-.1)/1.15),q:Math.max(0,1.55*Math.min(1,(h0-66)/150)*(1-out)),roll:.1*Math.sin(f*2.6)*mj(f/.8)+.012*Math.sin(e*31)*mj(f),soft:Math.max(out*Math.exp(-Math.max(0,e-WAITS-.42)*5)*.8*(out<1?out:1),.75*ease((7-D)/5))};thermal(x,Object.assign({},st,{clock:new Date(base+ms+e*1000).toLocaleTimeString('en-GB')}));return requestAnimationFrame(fall);}
       // the last picture hangs, broken, because the next one never comes
