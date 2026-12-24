@@ -415,14 +415,15 @@ const WAY=['swing','up','skip','lag','up','swing','lag','skip'],BLOCK=6.2,acts=t
 const PLANS={};
 /* What the two do in the last seconds. In two of three endings the adult bends down to the child, otherwise the child hears it and looks up.
    Whatever has already begun goes on. DOWN is a bend that nobody gets up from. */
-const BENDS=.66;let DOWN=-1,CUT=0;
-function atLast(st,dice){const now=st.ph,soon=[...st.bows,...st.looks.map(l=>l[0])].filter(v=>v>now),look=st.looks.some(l=>now>l[0]-1&&now+.95<l[0]+l[1]+2.05),b=st.bows.find(b=>now>b-1.2&&now<b+4.6);DOWN=-1;CUT=Math.min(now+.8,...soon.map(v=>v-3.4)); // what was planned up to here stays as it was
+const BENDS=.66;let DOWN=-1,STARE=-1,CUT=0; // STARE: a look that does not end either
+const TURNS=[2.4,7.7],PAST=[3.5,9.6];
+function atLast(st,dice){const now=st.ph,soon=[...st.bows,...st.looks.map(l=>l[0])].filter(v=>v>now),l=st.looks.find(l=>now>l[0]-1&&now<l[0]+l[1]+2),look=!!l&&now-l[0]<TURNS[l[2]],b=st.bows.find(b=>now>b-1.2&&now<b+4.6);DOWN=-1;STARE=look?l[0]:-1;CUT=Math.min(now+.8,...soon.map(v=>v-3.4)); // what was planned up to here stays as it was
   if(b!=null&&now<b+2.7){DOWN=b;return'bend';}
   if(!look)st.looks=st.looks.filter(l=>l[0]<now);
   if(b==null&&dice<BENDS){DOWN=now+.85;st.bows=[...st.bows.filter(b=>b<now),DOWN];return'bend';}
-  if(!look)st.looks=[...st.looks,[now+.95,9,2]];return'look';}
-function plan(bows,looks=[]){const key=bows.join()+'|'+looks.join()+'|'+DOWN+'|'+(DOWN>0||looks.some(l=>l[2]===2)?CUT:0);if(PLANS[key])return PLANS[key];const old=Object.keys(PLANS);if(old.length>5)delete PLANS[old[0]];
-  const N=15000,xa=new Float32Array(N),xc=new Float32Array(N),va=new Float32Array(N),stops=[];let t0=5.2;
+  if(!look)st.looks=[...st.looks,[l?Math.max(now+.95,l[0]+PAST[l[2]]):now+.95,9,2]];return'look';}
+function plan(bows,looks=[]){const key=bows.join()+'|'+looks.join()+'|'+DOWN+'|'+STARE+'|'+(DOWN>0||looks.some(l=>l[2]===2)?CUT:0);if(PLANS[key])return PLANS[key];const old=Object.keys(PLANS);if(old.length>5)delete PLANS[old[0]];
+  looks=looks.map(l=>l[0]===STARE?[l[0],l[1]+4,l[2]]:l);const N=15000,xa=new Float32Array(N),xc=new Float32Array(N),va=new Float32Array(N),stops=[];let t0=5.2;
   for(const[b,gap,quiet]of[...bows.map(b=>[b,8,b===DOWN&&b>CUT+.04?b-CUT:3.4]),...looks.map(l=>[l[0],l[1]+5,l[2]===2?l[0]-CUT:3.4]),[1e9,0,0]].sort((p,q)=>p[0]-q[0])){while(t0<Math.min(b-quiet,N*DT)){stops.push(t0);t0+=8.6+1.7*Math.sin(t0*3.1);}t0=Math.max(t0,b+gap);}
   let a=0,c=AHEAD,A=CRUISE,C=CRUISE;for(let i=0;i<N;i++){const t=i*DT,d=stops.find(v=>t>=v&&t<v+3),b=bows.find(v=>t>=v&&t<v+4.2+(v===DOWN?3:0)),lie=b!=null&&b===DOWN?3:0,dt=d==null?9:t-d,bt=b==null?9:t-b,l=looks.find(v=>t>=v[0]&&t<v[0]+v[1]),lt=l?t-l[0]:-1; // the child stops first, the adult feels it in the hand
     const ta=(dt>.42&&dt<1.75)||bt<3.7+lie||(lt>.45&&lt<l[1]-.15)?0:CRUISE,held=dt<1.42||bt<3.55+lie||lt>=0,tc=held?0:Math.max(0,Math.min(1.4,A+1.9*(AHEAD+.05*Math.sin(t*.9)-(acts(t)[0]==='lag'&&acts(t)[1]>0&&acts(t)[1]<2?.36:0)-(c-a))));
@@ -482,7 +483,7 @@ const GAZE=[{y:[[.3,.55,.6],[1.2,.4,1],[2.6,.7,0]],p:[[.22,.5,1.22],[1.2,.45,1],
   {y:[[0,.36,1.02],[.5,.3,1]],p:[[0,.36,1.03],[.5,.3,1]],b:[[.2,.7,1]],r:[]}];
 /* the second time the adult follows its eyes, searches the wrong piece of sky, finds nothing, and gives the hand a small pull */
 const SEARCH={w:[[2.5,.6,1],[4.75,.65,0]],yaw:[[0,.01,-1.05],[3.3,.45,-.62],[4.05,.4,-.86]],p:[[2.45,.55,1],[4.7,.7,0]]};
-function gazeAt(looks,tm,t,cam){const l=(looks||[]).find(v=>tm>=v[0]&&tm<v[0]+v[1]+2);if(!l)return null;const u=tm-l[0],g=GAZE[l[2]],b=keys(u,g.b),yaw=Math.PI/2+cam[0];
+function gazeAt(looks,tm,t,cam){const l=(looks||[]).filter(v=>tm>=v[0]&&tm<v[0]+v[1]+2+(v[0]===STARE?4:0)).pop();if(!l)return null;const u=l[0]===STARE?Math.min(tm-l[0],TURNS[l[2]]):tm-l[0],g=GAZE[l[2]],b=keys(u,g.b),yaw=Math.PI/2+cam[0];
   return{u,dur:l[1],b,on:Math.min(1,keys(u,g.p)),y:keys(u,g.y),p:keys(u,g.p),roll:keys(u,g.r)+b*.02*Math.sin(t*1.3),yaw:yaw+.03*Math.sin(t*.9+1)*b,pitch:cam[1]+.025*Math.sin(t*1.17)*b,twist:Math.max(.3,yaw-1.15)*b};}
 /* both people at walking time tm. bows: the moments when the adult bends down */
 function couple(tm,t,bows,looks=[],cam=[.4,.7]){const P=plan(bows,looks),G=gazeAt(looks,tm,t,cam),xA=P.at(P.xa,tm),xC=P.at(P.xc,tm),spd=x=>(P.at(x,tm+.05)-P.at(x,tm-.05))/.1,vA=spd(P.xa),vC=spd(P.xc),acc=(P.at(P.va,tm+.12)-P.at(P.va,tm-.12))/.24;
@@ -608,7 +609,7 @@ void main(){Hf=face[1];Hu=normalize(hu[1]-Hf*dot(hu[1],Hf));Hr=cross(Hf,Hu);CX=1
  {vec2 l=vec2(wx,g.z)*5.,c=floor(l),f=fract(l)-.5;float k=h1(c+3.),near=exp(-pow((g.z-2.28)*2.6,2.))+.07;vec2 o=f-vec2(h1(c+11.),h1(c+23.))*.5+.25;float a=k*40.;o=vec2(o.x*cos(a)-o.y*sin(a),(o.x*sin(a)+o.y*cos(a))*2.2);
   T+=(h1(c+31.)>.4?.05:-.06)*smoothstep(.24,.12,length(o))*step(k,near*.6)*step(g.z,2.42)*step(-1.9,g.z);} // leaves and litter, blown into the gutter
  for(int i=0;i<14;i++){vec2 q=g.xz-fp[i].xy;q.x/=fp[i].w;q.y/=fp[i].w*.42;T+=fp[i].z*exp(-dot(q,q)*1.6);}
- {vec2 c=vec2(wx-19.8,g.z-5.25);float dd=length(max(abs(c+vec2(.2,0.))-vec2(1.8,.58),0.));T-=.17*smoothstep(.34,.05,dd);T+=.13*exp(-pow((c.x-1.25)*1.5,2.)-pow(c.y*1.25,2.))+.12*exp(-pow((c.x+2.3)*3.,2.)-pow((c.y+.4)*4.,2.));} // under the car, and where the exhaust was
+ {vec2 c=vec2(wx-19.8,g.z-7.7);float dd=length(max(abs(c+vec2(.2,0.))-vec2(1.8,.58),0.));T-=.17*smoothstep(.34,.05,dd);T+=.13*exp(-pow((c.x-1.25)*1.5,2.)-pow(c.y*1.25,2.))+.12*exp(-pow((c.x+2.3)*3.,2.)-pow((c.y+.4)*4.,2.));} // under the car, and where the exhaust was
  // ---- wall, analytic ----
  float tw=(3.7-o.z)/d.z;vec3 w=o+d*tw;float hit=1e4;if(d.z>0.&&w.y<.95&&w.y>0.&&tw<tg){hit=tw;float b=mod((w.x+X0),.62);T=.31+.06*fb(vec2((w.x+X0)*2.,w.y*4.))-.035*min(1.,.022/pw)*smoothstep(max(.03,pw*1.4),.0,min(b,.62-b))-.02*smoothstep(max(.02,pw*1.4),.0,abs(mod(w.y,.31)-.04))+.04*w.y;}
  float tp=(.95-o.y)/d.y;vec3 q=o+d*tp;if(q.z>3.7&&q.z<3.98&&tp<min(hit,tg)){hit=tp;T=.24+.05*vn(vec2((q.x+X0)*4.,q.z*9.));}
@@ -616,7 +617,7 @@ void main(){Hf=face[1];Hu=normalize(hu[1]-Hf*dot(hu[1],Hf));Hr=cross(Hf,Hu);CX=1
  // ---- scenery: parked car, bushes ----
  // the first stretch has the car and the cat. After that the street goes on without them, and nothing comes round twice
  float gx=o.x+d.x*tg+X0-5.,pid=floor(gx/32.),cx=mod(gx,32.)-16.,h=h1(vec2(pid+3.,5.))*7.-3.5;vec3 gc=vec3(cx-(g.x),0.,0.);bool one=pid==0.;if(one)h=0.;
- {float t=max(tg-3.4,.05);for(int i=0;i<38;i++){vec3 p=o+d*t;p.x+=gc.x;vec3 c=p-vec3(-1.2,0.,5.25);float a=one?car(c):1e3;float b=bush(p,vec3(7.6-h,.35,5.3),1.25);b=min(b,bush(p,vec3(-9.3+h,.3,5.1),1.05));b=min(b,bush(p,vec3(-11.2,.2,5.6+h*.1),.8));b=min(b,bush(p,vec3(5.4+h,.1,-4.1),.72));b=min(b,bush(p,vec3(-6.6-h,.1,-4.4),.9));float ct=one?cat(p-vec3(-3.8,0.,-1.75)):1e3,m=min(min(a,b),ct);if(m<.012){if(t<best){best=t;vec2 e=vec2(.015,0.);
+ {float t=max(tg-3.4,.05);for(int i=0;i<38;i++){vec3 p=o+d*t;p.x+=gc.x;vec3 c=p-vec3(-1.2,0.,7.7);float a=one?car(c):1e3;float b=bush(p,vec3(7.6-h,.35,5.3),1.25);if(one)b=min(b,min(bush(p,vec3(-2.1,.45,6.1),1.15),bush(p,vec3(-.9,.2,5.9),.8)));b=min(b,bush(p,vec3(-9.3+h,.3,5.1),1.05));b=min(b,bush(p,vec3(-11.2,.2,5.6+h*.1),.8));b=min(b,bush(p,vec3(5.4+h,.1,-4.1),.72));b=min(b,bush(p,vec3(-6.6-h,.1,-4.4),.9));float ct=one?cat(p-vec3(-3.8,0.,-1.75)):1e3,m=min(min(a,b),ct);if(m<.012){if(t<best){best=t;vec2 e=vec2(.015,0.);
    if(ct<=min(a,b)){vec3 c=p-vec3(-3.8,0.,-1.75);T=.6+.1*vn(c.xy*60.)+.16*smoothstep(.27,.3,c.y)*smoothstep(.36,.32,c.y)+.06*smoothstep(.12,.02,abs(c.y-.1));}
    else if(a<b){float c0=car(c);vec3 N=normalize(vec3(car(c+e.xyy)-c0,car(c+e.yxy)-c0,car(c+e.yyx)-c0));float z=abs(c.z),w=length(vec2(abs(c.x)-1.212,c.y-.287));vec4 C=cabin(c);
      // sheet metal shows what it faces: the cold sky on top, the warmer street at the sides
@@ -640,7 +641,7 @@ void main(){Hf=face[1];Hu=normalize(hu[1]-Hf*dot(hu[1],Hf));Hr=cross(Hf,Hu);CX=1
      T-=.05*seam;T-=.1*smoothstep(.36,.26,c.y)*step(.29,w);T*=.86+.16*abs(dot(N,d));
      // years of dust: everything drifts towards the same dull temperature, in patches
      float du=fb(c.xz*1.7+c.y*2.3);T=mix(T,.325,.42+.25*(du-.5))+.07*(du-.5)+.03*(vn(c.xz*13.+c.y*9.)-.5);}
-   else{T=.225+.05*vn(p.xz*5.+p.y*3.)+.05*vn(p.xz*13.+p.y*6.)+.03*smoothstep(.2,1.2,p.y);}}break;}t+=max(m*.85,.012);if(t>best)break;}}
+   else{T=.255+.045*(vn(p.xy*3.1+7.)+vn(p.zy*3.1)-1.)+.035*(vn(p.xy*11.)+vn(p.zy*11.+5.)-1.)+.035*smoothstep(.2,1.2,p.y);}}break;}t+=max(m*.85,.012);if(t>best)break;}}
  // ---- lamp posts, one every 25 m, analytic ----
  {float lx=(floor((o.x+d.x*tg+X0)/25.)+.5)*25.-X0;vec2 a=vec2(lx,2.86);float b=length(max(abs(vec2(g.x-lx,g.z-2.86))-.0,0.));if(best>tg-.01)T-=.1*smoothstep(.24,.1,b);
   float dd=dot(d.xz,d.xz),tl=dot(a-o.xz,d.xz)/dd;vec2 m=o.xz+d.xz*tl-a;float y=o.y+d.y*tl,rr=max(y<.75?.085:.058,pw*1.3),e=length(m);if(e<rr&&y>0.&&tl<best+.3){best=min(best,tl);float n=e/rr*sign(m.x);float P=.3+.05*n-.07*n*n+.05*(vn(vec2(n*2.,y*6.))-.5)-.07*smoothstep(.03,.01,abs(y-.75))+.05*step(abs(y-.45),.13)*step(abs(n),.6);T=mix(T,P,min(1.,smoothstep(1.,.45,abs(n))*1.3)*min(1.,.06/pw+.35));}}
@@ -916,7 +917,7 @@ function walkOn(box,x,v){return new Promise(res=>{const st=Object.assign({skin:0
 let LEAVE=80,HURRY=1;
 /* The picture stops one moment before the end. While the player holds, the two people keep walking. */
 /* No sound in here: a camera that far away hears nothing. */
-function stay(box,x,v){return new Promise(res=>{DOWN=-1;const st=Object.assign({skin:0,dir:1,ph0:v.ph,looks:[]},v),base=S.blastAt||Date.now(),rv=$('#rv');let held=false,ms=0,prev=0,over=false,away=0,since=performance.now();
+function stay(box,x,v){return new Promise(res=>{DOWN=STARE=-1;const st=Object.assign({skin:0,dir:1,ph0:v.ph,looks:[]},v),base=S.blastAt||Date.now(),rv=$('#rv');let held=false,ms=0,prev=0,over=false,away=0,since=performance.now();
   drone(0,1.2);cap('Hold the picture, and they keep walking.');box.classList.add('hold');box.tabIndex=0;box.setAttribute('role','button');box.setAttribute('aria-label','Hold to let them keep walking');
   const paint=()=>{const[X,Y]=thermal(x,Object.assign({},st,{clock:new Date(base+ms).toLocaleTimeString('en-GB')}));return[X,Y];};irAt=0;paint();
   const say2=[[4.5,'Someone could vouch for them.'],[11,''],[15,'You can stay as long as you like.'],[23,''],[34,'Nothing else will happen.'],[42,'']];
@@ -928,7 +929,7 @@ function stay(box,x,v){return new Promise(res=>{DOWN=-1;const st=Object.assign({
     // after 30 seconds the child looks up, after 50 it looks up again. Planned well ahead, so that no foot is already in the air and they do not stop just before
     const nl=st.looks.length;if(!away&&nl<2&&ms>=[25.5e3,45.5e3][nl]){const at=st.ph+[30,50][nl]-ms/1000,ls=plan(st.bows,st.looks).stops.filter(q=>q<=st.ph+.8).pop()||-9;st.looks=[...st.looks,[Math.max(at,ls+3.5),LOOKS[nl],nl]];}
     // nobody has to be hit any more, so the operator goes wider, and the street comes into view
-    const wide=mj((ms-4200)/420);if(!away){st.z=v.z*(1-WIDE*wide);st.h=v.h*(1-WIDE*wide);st.soft=wide*Math.exp(-Math.max(0,ms-4620)/280);}
+    const wide=mj((ms-4200)/420);if(!away){st.z=v.z+(5.3*(1-WIDE)-v.z)*wide;st.h=v.h+(158*(1-WIDE)-v.h)*wide;st.soft=wide*Math.exp(-Math.max(0,ms-4620)/280);}
     // still far at first; after a minute it is right above you
     if(!away&&ms>=LEAVE*1000){away=ms;say2.length=0;cap('');box.classList.remove('hold','on');box.style.outline='none';}
     if(away){const p=(ms-away)/1000/GOING;leaving(box,st,Math.min(1,p)*GOING);if(p>=1){over=true;S.gone=true;droneCut();for(const[t,fn]of L)removeEventListener(t,fn);return setTimeout(()=>res(Math.round(away/1000)),1500);}}
