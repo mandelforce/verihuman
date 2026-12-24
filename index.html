@@ -109,7 +109,7 @@ canvas{display:block;width:100%;touch-action:none}
 .pick i{position:relative;transition:opacity .5s,filter .5s}.pick .dim{opacity:.16!important;animation:none}.pick .gone{opacity:1;animation:off .5s steps(5) forwards!important}@keyframes off{30%{filter:brightness(3)}60%{filter:brightness(.4)}to{filter:brightness(0);box-shadow:inset 0 0 0 1px #888}}.pick .lab{font-size:10px;padding:2px 4px;left:5%;top:94%;font-style:normal}
 .idle{position:fixed;left:0;right:0;bottom:0;z-index:99;background:#fff;color:#000;padding:16px;text-align:center;font-weight:600}
 .pick.few{width:min(76vw,46vh)}.pick.few i{width:calc(50% - 4px)}.pick.few i:only-child{width:80%}
-#ask{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:center;position:relative;margin-top:12vh}#ask #q{margin:0}#q span{display:block;opacity:0;transition:opacity 1.6s}#q span+span{margin-top:.35em;transition-duration:.12s}#q .in,.still #q span{opacity:1}#dn{position:absolute;bottom:5vh;left:0;font-style:normal;font-size:26px;color:#a0a4a8;opacity:0;transition:opacity 2s}#dn.in{opacity:1}
+#ask{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:center;position:relative;margin-top:12vh}#ask #q{margin:0}#q span{display:block;opacity:0;transition:opacity 1.6s}#q span+span{margin-top:.35em;transition-duration:.12s}#q .in,.still #q span{opacity:1}#dn{position:absolute;bottom:5vh;left:0;font-style:normal;font-size:26px;color:#a0a4a8;opacity:0;transition:opacity 2s}#dn.in{opacity:1}#end.held{padding-bottom:0}#end.held .nums,#end.held .prov{display:none}
 </style></head><body>
 <main id="desk" class="full"></main>
 <section id="lock" class="full"><div><time>00:00</time><p></p></div><form autocomplete="off"><div class="av">?</div><input name="n" maxlength="40" placeholder="Your name" aria-label="Your name"><button>Sign in</button></form></section>
@@ -180,6 +180,14 @@ function drone(near,fade=4){if(!ac)return;const t=ac.currentTime;
     hp.connect(pk).connect(lp).connect(am).connect(g).connect(pan).connect(out);dr={g,lp,pan,os,hi,hb};if(pan.pan){const w=ac.createOscillator(),wg=ac.createGain();w.frequency.value=.045;wg.gain.value=.55;w.connect(wg).connect(pan.pan);w.start();os.push(w);}}
   const v=.3*Math.pow(near,1.7),far=Math.max(0,near-.3);dr.hi.gain.cancelScheduledValues(t);dr.hi.gain.setTargetAtTime(.075*Math.pow(far,1.8),t,fade/3);dr.hb.frequency.setTargetAtTime(1900+1700*near,t,fade/3);dr.g.gain.cancelScheduledValues(t);dr.g.gain.setTargetAtTime(v,t,fade/3);dr.lp.frequency.setTargetAtTime(260+4200*Math.pow(near,1.5),t,fade/3);dr.os.forEach(o=>o.detune&&o.type==='sawtooth'&&o.detune.setTargetAtTime(near*95,t,fade/2));}
 function droneCut(){if(!dr)return;const d=dr;dr=null;d.g.gain.cancelScheduledValues(ac.currentTime);d.g.gain.setTargetAtTime(0,ac.currentTime,.012);d.hi.gain.cancelScheduledValues(ac.currentTime);d.hi.gain.setTargetAtTime(0,ac.currentTime,.012);setTimeout(()=>d.os.forEach(o=>{try{o.stop();}catch(e){}}),300);}
+/* It comes straight at you: louder and brighter until the last moment, then nothing. Resolves when the silence is heard, not when it is planned,
+   because wireless headphones play everything a little late. Without sound it simply takes as long. */
+function approach(sec){if(!ac||ac.state!=='running')return wait(sec*1000);
+  drone(.05,.3);const d=dr,t=ac.currentTime,T=t+sec,up=(p,a,b)=>{p.cancelScheduledValues(t);p.setValueAtTime(a,t);p.exponentialRampToValueAtTime(b,T);};dr=null;
+  up(d.g.gain,.004,.38);up(d.hi.gain,.0004,.06);up(d.hb.frequency,1900,3850);up(d.lp.frequency,260,5400);
+  for(const p of[d.g.gain,d.hi.gain])p.linearRampToValueAtTime(0,T+.012);
+  d.os.forEach(o=>{if(o.detune&&o.type==='sawtooth'){o.detune.cancelScheduledValues(t);o.detune.setValueAtTime(0,t);o.detune.linearRampToValueAtTime(110,T);}try{o.stop(T+.1);}catch(e){}});
+  return new Promise(res=>{const late=performance.now()+sec*1000+1200;(function f(){if(ac.currentTime-(ac.outputLatency||0)>=T||performance.now()>late)return res();setTimeout(f,8);})();});}
 /* the last page: for people who stay, it sometimes comes closer, and stops. Nothing follows. */
 function droneVisits(){if(!ac||droneVisits.on)return;droneVisits.on=true;(async()=>{for(;;){await wait(14e3+Math.random()*40e3);if(document.hidden)continue;drone(.05,2);await wait(4000);const top=.55+Math.random()*.45,d=14e3+Math.random()*16e3;drone(top,d/1000);await wait(d);droneCut();}})();}
 
@@ -1053,16 +1061,20 @@ async function reveal(){
   clear();await wait(1500);ending(false);
 }
 function line(dl,k,v,d=0){const r=el('div');r.style.animationDelay=d+'s';r.append(el('dt','',k),el('dd','',v));dl.append(r);}
-/* The question comes in two parts. The first is about the two people, and about whoever let go. Then the drone is above you. It stops. The second part comes home.
+/* The question comes in two parts. The first is about the two people, and about whoever let go. Then the drone comes at you. The moment it stops, the second part comes home.
+   Until then the page ends here, so nobody scrolls past it.
    Nobody was found in the rare ending, so there is no drone, only the pause. On a reload the sentence simply stands there. */
 let asked2=Promise.resolve();
-function asking(back,rv,after){const ask=$('#ask'),[a,b]=$('#q').children,here=()=>ask.isConnected;if(back){ask.classList.add('still');return;}
-  asked2=new Promise(done=>{const io=new IntersectionObserver(async e=>{if(!e.some(x=>x.isIntersecting))return;io.disconnect();await wait(900);if(!here())return done();a.classList.add('in');await wait(3200);
-    if(!free()&&here()){drone(.06,1);await wait(1200);drone(1.15,6);await wait(7000);droneCut();}else await wait(3500);
-    await wait(3000);b.classList.add('in');done();await wait(4500);$('#dn')&&$('#dn').classList.add('in');},{root:rv,threshold:.55});io.observe(ask);});
+function asking(back,rv,after){const ask=$('#ask'),end=$('#end'),[a,b]=$('#q').children,here=()=>ask.isConnected;if(back){ask.classList.add('still');return;}
+  end.classList.add('held');
+  asked2=new Promise(done=>{const io=new IntersectionObserver(async e=>{if(!e.some(x=>x.isIntersecting))return;io.disconnect();
+    ask.scrollIntoView({behavior:'smooth',block:'start'});for(let n=0;n<15&&here()&&Math.abs(ask.getBoundingClientRect().top)>4;n++)await wait(100);
+    if(!here())return done();a.classList.add('in');await wait(1500);
+    if(here())await(free()?wait(2500):approach(5.5));
+    b.classList.add('in');done();await wait(2800);end.classList.remove('held');$('#dn',ask)&&$('#dn',ask).classList.add('in');},{root:rv,threshold:.55});io.observe(ask);});
   // whoever just waits is taken to the question after the verdict
   let moved=false;const m=()=>{moved=true;};for(const t of['wheel','touchstart','keydown','pointerdown'])rv.addEventListener(t,m,{once:true,passive:true});
-  setTimeout(()=>{if(!moved&&here())ask.scrollIntoView({behavior:'smooth',block:'start'});},after+9000);}
+  setTimeout(()=>{if(!moved&&here())ask.scrollIntoView({behavior:'smooth',block:'start'});},after+6500);}
 function ending(back){
   const rv=$('#rv');rv.hidden=false;rv.innerHTML=`<div id="end"><dl></dl><section id="ask"><p id="q"><span>How does it feel to not know when</span> <span>a bomb hits your house?</span></p><i id="dn" aria-hidden="true">↓</i></section>
   <div class="nums"><div><strong id="mine">${n0(points)}</strong><p>movements, taps and keys counted from you</p><small>Counted on this device since you first opened this page. Still counting.</small></div>
