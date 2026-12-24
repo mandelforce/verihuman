@@ -395,7 +395,7 @@ function thermal(x,v){const[near,soft]=v.z>2?lens(v):[1,0],{u,t,skin}=v,z=v.z*ne
     x.drawImage(grainC,-Math.random()*90,-Math.random()*90,512,512);x.fillStyle='rgba(0,0,0,.055)';for(let y=0;y<HH;y+=3)x.fillRect(0,y,W,1);if(Math.random()<.05){x.fillStyle='rgba(255,255,255,.13)';x.fillRect(0,Math.random()*HH,W,1.5);}
     const e=x.createRadialGradient(W/2,HH/2,HH*.42,W/2,HH/2,HH*.86);e.addColorStop(0,'rgba(0,0,0,0)');e.addColorStop(1,'rgba(0,0,0,.6)');x.fillStyle=e;x.fillRect(0,0,W,HH);}; // plain version for devices without WebGL
   x.setTransform(DPR,0,0,DPR,0,0);x.imageSmoothingEnabled=true;
-  if(skin<1){const up=v.air&&v.air.mix>0,live=up&&v.air.mix>=1?null:irScene(X,Y,h,v.ph,t,v.bows,v.looks);if(up&&(live||v.air.mix>=.5))irPost(x,aerial(v,live,X,Y,t),t,0);else if(live){irPost(x,live,t,soft);if(IRG.face)withhold(x,IRG.face);}else flat();
+  if(skin<1){const up=v.air&&v.air.mix>0,live=up&&v.air.mix>=1?null:irScene(X,Y,h,v.ph,t,v.bows,v.looks);if(up&&(live||v.air.mix>=.5))irPost(x,aerial(v,live,X,Y,t),t,0);else if(live){irPost(x,live,t,soft,g=>birds(g,v));if(IRG.face)withhold(x,IRG.face);}else flat();
     x.strokeStyle='rgba(255,255,255,.75)';x.lineWidth=1.2;x.beginPath();for(const[a,b,c,d]of[[14,14,1,1],[W-14,14,-1,1],[14,HH-14,1,-1],[W-14,HH-14,-1,-1]]){x.moveTo(a+c*16,b);x.lineTo(a,b);x.lineTo(a,b+d*16);}x.moveTo(W/2-9,HH/2);x.lineTo(W/2-3,HH/2);x.moveTo(W/2+3,HH/2);x.lineTo(W/2+9,HH/2);x.moveTo(W/2,HH/2-9);x.lineTo(W/2,HH/2-3);x.moveTo(W/2,HH/2+3);x.lineTo(W/2,HH/2+9);x.stroke();x.fillStyle='rgba(255,255,255,.8)';x.font='600 10px '+'ui-monospace,Menlo,Consolas,monospace';x.textAlign='left';x.textBaseline='alphabetic';x.fillText('IR  WHITE HOT',22,28);x.textAlign='right';x.fillText(v.clock||new Date().toLocaleTimeString('en-GB'),W-22,28);if(close&&!v.air){x.textAlign='left';x.fillText((z*1.5).toFixed(1)+'x',22,HH-20);}}
   if(skin>0){x.save();x.globalAlpha=skin;x.drawImage(toyland(),(0-cx)*z+W/2,(0-cy)*z+HH/2,900*z,760*z);x.translate(X-h*.16,feet);x.scale(v.dir||1,1);const hy=-h*.36;let ga=1,gc=1,pc=ph*1.62+.9;if(close){const P=plan(v.bows||[]),sp=q=>Math.min(1.2,(P.at(q,v.ph+.06)-P.at(q,v.ph-.06))/.12/CRUISE);ga=Math.max(0,sp(P.xa));gc=Math.max(0,sp(P.xc));pc=v.ph/KIDW.T*Math.PI;}
     buddy(x,0,0,h,ph,'#ffc53d',ga,[h*.32,hy]);buddy(x,h*.52,h*.05,h*.64,pc,'#ff8f5a',gc,[-h*.2,hy-h*.05],true);x.restore();}
@@ -489,7 +489,7 @@ function couple(tm,t,bows,looks=[],cam=[.4,.7]){const P=plan(bows,looks),G=gazeA
   const pull=(m,f)=>{const v=V(g,m.sho,-1),l=len3(v),r=m.arm*f;if(l>r)g=V(m.sho,v,r/l);};for(let i=0;i<14;i++){pull(big,.97);pull(kid,.95);}
   const crown=V(kid.head,[-.01,kid.r*1.03,.03]),hb=g.map((v,i)=>v+(crown[i]-v)*B),rest=[kid.sho[0]+.03,.5,kid.sho[2]+.03],q=ease(B*1.4);
   kid=figure(KIDW,{...K,hold:g.map((v,i)=>v+(rest[i]-v)*q)});big=figure(ADULT,{...A,hold:hb});
-  const F=[];for(const[st,z,wd,gl,sz]of[[P.A,.3,.08,.13,.14],[P.C,-.32,.07,.1,.1]]){const k=Math.floor(tm/st.T);for(let i=0;i<7;i++){const n=Math.max(0,k-i),age=tm-n*st.T;F.push(st.F[n]-xA+.05,z+(n%2?wd:-wd),st.mv[n]?gl*Math.exp(-age*.42):0,sz);}}
+  const F=[];for(const[st,z,wd,gl,sz]of[[P.A,.3,.08,.2,.12],[P.C,-.32,.07,.16,.09]]){const k=Math.floor(tm/st.T);for(let i=0;i<7;i++){const n=Math.max(0,k-i),age=tm-n*st.T;F.push(st.F[n]-xA+.05,z+(n%2?wd:-wd),st.mv[n]?gl*Math.exp(-age*.42):0,sz);}}
   return{big,kid,hold:hb,F,xA,sA:tm/ADULT.T,sC:tm/KIDW.T,vA,vC};}
 const VS='attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
 const FS=`precision highp float;
@@ -582,9 +582,10 @@ void main(){Hf=face[1];Hu=normalize(hu[1]-Hf*dot(hu[1],Hf));Hr=cross(Hf,Hu);CX=1
  float n=fb(vec2(wx*1.1,g.z*1.1)),fine=vn(vec2(wx*16.,g.z*16.)),n2=fb(vec2(wx*.32+9.,g.z*.32));
  float edge=2.55+(vn(vec2(wx*.8,3.))-.5)*.5+(vn(vec2(wx*3.,7.))-.5)*.2;float road=1.-smoothstep(edge-.1,edge+.12,-g.z);float walk=smoothstep(2.5,2.53,g.z);
  float grass=.2+.2*n+.16*vn(vec2(wx*7.,g.z*9.))*vn(vec2(wx*23.,g.z*21.))+.05*n2+.07*(fine-.5);
- float asp=.37+.16*(n-.5)+.12*(n2-.5)+.07*(fine-.5);
- for(int i=0;i<2;i++){float z0=i==0?-.95:.75;asp+=.06*exp(-pow((g.z-z0-.06*vn(vec2(wx*.5,1.)))*3.4,2.));}
- float cr=abs(fb(vec2(wx*2.,g.z*2.+40.))-.5);asp-=.045*smoothstep(.012,.0,cr)*smoothstep(.55,.72,vn(vec2(wx*.6,g.z*.6+20.)));
+ float asp=.365+.075*(n-.5)+.07*(n2-.5)+.08*(fine-.5);
+ for(int i=0;i<2;i++){float z0=i==0?-.95:.75;asp+=(.045+.03*vn(vec2(wx*.7,z0*9.)))*exp(-pow((g.z-z0-.06*vn(vec2(wx*.5,1.)))*3.8,2.));}
+ {float jz=g.z+.12+.05*(vn(vec2(wx*.9,5.))-.5)+.02*(vn(vec2(wx*7.,2.))-.5);asp-=.1*smoothstep(.04,.012,abs(jz))*(.35+.65*vn(vec2(wx*2.,8.)));asp+=.014*sign(jz);} // where two lanes of asphalt meet
+ float cr=abs(fb(vec2(wx*2.,g.z*2.+40.))-.5);asp-=.1*smoothstep(.02,.003,cr)*smoothstep(.45,.6,vn(vec2(wx*.6,g.z*.6+20.)));
  float pa=smoothstep(.02,-.02,max(abs(mod(wx,32.)-9.-11.*floor(wx/32.))-1.3,abs(g.z+1.1)-.7));asp=mix(asp,.29+.04*fine,pa*.8);
  float pud=smoothstep(.6,.76,fb(vec2(wx*.5+31.,g.z*1.5+4.)));asp=mix(asp,.235+.03*n,pud*.6);
  float grit=vn(vec2(wx*31.,g.z*31.));asp+=.05*(grit-.5)+.09*smoothstep(.93,1.,grit)-.05*smoothstep(.08,.0,grit);
@@ -594,6 +595,8 @@ void main(){Hf=face[1];Hu=normalize(hu[1]-Hf*dot(hu[1],Hf));Hr=cross(Hf,Hu);CX=1
  {float sx=wx+.3*step(.5,fract(g.z/1.2)),jt=min(abs(fract(sx/.6)-.5),abs(fract((g.z-2.68)/.6)-.5));jt=.5-jt;float slab=.33+.05*h1(floor(vec2(sx/.6,(g.z-2.68)/.6))+7.)+.09*(n-.5)+.05*(fine-.5)-.07*smoothstep(.485,.497,jt)*step(2.68,g.z);
   slab=mix(.43+.04*fine-.08*smoothstep(.49,.498,abs(fract(wx/.9)-.5)),slab,smoothstep(2.66,2.69,g.z));T=mix(T,slab,walk);T-=.09*exp(-pow((g.z-2.49)*22.,2.));}
  T+=.05*smoothstep(.86,.95,vn(vec2(wx*5.,g.z*5.+11.)))*(1.-road)*(1.-walk);
+ {vec2 l=vec2(wx,g.z)*5.,c=floor(l),f=fract(l)-.5;float k=h1(c+3.),near=exp(-pow((g.z-2.28)*2.6,2.))+.07;vec2 o=f-vec2(h1(c+11.),h1(c+23.))*.5+.25;float a=k*40.;o=vec2(o.x*cos(a)-o.y*sin(a),(o.x*sin(a)+o.y*cos(a))*2.2);
+  T+=(h1(c+31.)>.4?.13:-.11)*smoothstep(.24,.12,length(o))*step(k,near*.6)*step(g.z,2.42)*step(-1.9,g.z);} // leaves and litter, blown into the gutter
  for(int i=0;i<14;i++){vec2 q=g.xz-fp[i].xy;q.x/=fp[i].w;q.y/=fp[i].w*.42;T+=fp[i].z*exp(-dot(q,q)*1.6);}
  {vec2 c=vec2(wx-21.35,g.z-2.78);float dd=length(max(abs(c+vec2(.2,0.))-vec2(1.8,.58),0.));T-=.17*smoothstep(.34,.05,dd);T+=.13*exp(-pow((c.x-1.25)*1.5,2.)-pow(c.y*1.25,2.))+.12*exp(-pow((c.x+2.3)*3.,2.)-pow((c.y+.4)*4.,2.));} // under the car, and where the exhaust was
  // ---- wall, analytic ----
@@ -629,6 +632,9 @@ void main(){Hf=face[1];Hu=normalize(hu[1]-Hf*dot(hu[1],Hf));Hr=cross(Hf,Hu);CX=1
      // years of dust: everything drifts towards the same dull temperature, in patches
      float du=fb(c.xz*1.7+c.y*2.3);T=mix(T,.325,.42+.25*(du-.5))+.07*(du-.5)+.03*(vn(c.xz*13.+c.y*9.)-.5);}
    else{T=.17+.16*vn(p.xz*9.+p.y*4.)+.1*vn(p.xz*21.);}}break;}t+=max(m*.85,.012);if(t>best)break;}}
+ // ---- lamp posts, one every 25 m, analytic ----
+ {float lx=(floor((o.x+d.x*tg+X0)/25.)+.5)*25.-X0;vec2 a=vec2(lx,2.86);float b=length(max(abs(vec2(g.x-lx,g.z-2.86))-.0,0.));if(best>tg-.01)T-=.1*smoothstep(.24,.1,b);
+  float dd=dot(d.xz,d.xz),tl=dot(a-o.xz,d.xz)/dd;vec2 m=o.xz+d.xz*tl-a;float y=o.y+d.y*tl,rr=y<.75?.085:.058,e=length(m);if(e<rr&&y>0.&&tl<best+.3){best=min(best,tl);float n=e/rr*sign(m.x);T=.3+.05*n-.07*n*n+.05*(vn(vec2(n*2.,y*6.))-.5)-.07*smoothstep(.03,.01,abs(y-.75))+.05*step(abs(y-.45),.13)*step(abs(n),.6);}}
  // ---- the two people ----
  vec3 c0=vec3(0.,.85,0.);vec3 oc=c0-o;float tc=dot(oc,d);float off=length(oc-d*tc);float mn=1.;
  if(off<1.35){float t=tc-1.25;for(int i=0;i<56;i++){vec3 p=o+d*t;float m=ppl(p);mn=min(mn,m);if(m<.004){if(t<best){best=t;mn=0.;vec2 e=vec2(.012,0.);vec3 N=normalize(vec3(ppl(p+e.xyy)-m,ppl(p+e.yxy)-m,ppl(p+e.yyx)-m));float fc=clamp(-dot(N,d),0.,1.);
@@ -658,8 +664,8 @@ void main(){Hf=face[1];Hu=normalize(hu[1]-Hf*dot(hu[1],Hf));Hr=cross(Hf,Hu);CX=1
    else{ // trousers: warmer where the cloth is tight, over the knee and the thigh. The shoes are cold, and the sole is colder
      float z=k?.74:1.,s0,s1,k0,k1,n0;if(k){s0=shoe(p,B[19],A[20],B[20],z);s1=shoe(p,B[22],A[23],B[23],z);k0=min(length(p-B[18].xyz),length(p-B[21].xyz));n0=min(length(p-B[19].xyz),length(p-B[22].xyz));}
      else{s0=shoe(p,B[4],A[5],B[5],z);s1=shoe(p,B[7],A[8],B[8],z);k0=min(length(p-B[3].xyz),length(p-B[6].xyz));n0=min(length(p-B[4].xyz),length(p-B[7].xyz));}
-     float cr=vn(vec2(p.x*21.+p.z*13.,p.y*17.))-.5,hp=k?A[15].y:A[0].y;T=(k?.67:.655)+.1*cr+.06*exp(-k0*k0*160./z);T-=.2*smoothstep(hp-.4*z,hp-(k?.17:.3)-.01,p.y);
-     if(min(s0,s1)<.005&&n0>.055*z)T=.42+.05*cr+.06*N.y;else T+=.07*exp(-n0*n0*500./z);}
+     float cr=vn(vec2(p.x*21.+p.z*13.,p.y*17.))-.5,hp=k?A[15].y:A[0].y;T=(k?.61:.595)+.1*cr+.07*(vn(vec2(p.x*7.-p.z*9.,p.y*4.))-.5)+.07*exp(-k0*k0*130./z)-.1*smoothstep(.42*z,.16*z,p.y);T-=.2*smoothstep(hp-.4*z,hp-(k?.17:.3)-.01,p.y);
+     if(min(s0,s1)<.005&&n0>.055*z)T=.42+.05*cr+.06*N.y;else T+=.09*exp(-n0*n0*900./z);}
    if(length(p-hold.xyz)<.056&&!(k&&khead(p)<.005))T=.9; // the two hands
    if(k){vec3 sl=bl(p);T-=.14*(1.-smoothstep(.012,.024,abs(abs(sl.z)-.058)))*step(-.02,sl.y)*step(sl.y,.17)*step(hr[1]*1.3,length(p-hc[1]));}
    if(bg<.012&&bg<=dk+.004){vec3 sl=bl(p);T=.43+.05*vn(p.xy*26.)+.05*N.y-.09*(1.-smoothstep(.004,.012,abs(sl.y+.005)))-.06*(1.-smoothstep(.003,.01,abs(abs(sl.z)-.062)));}
@@ -677,7 +683,7 @@ function irScene(X,Y,h,ph,t,bows,looks){if(IRG===false)return null;
       const L={};IRG={c,gl,u:n=>L[n]||(L[n]=gl.getUniformLocation(pr,n))};}catch(e){console.warn('infrared view falls back to 2D:',e);IRG=false;return null;}}
   if(performance.now()-irAt<30)return IRG.c;irAt=performance.now();const{c,gl,u}=IRG,[a,el0]=camAt(t),q=couple(ph,t,bows||[],looks,[a,el0]),se=Math.sin(el0),ce=Math.cos(el0),F0=[Math.sin(a),0,Math.cos(a)],Rr=[Math.cos(a),0,-Math.sin(a)],Ff=[F0[0]*ce,-se,F0[2]*ce],Uu=[F0[0]*se,ce,F0[2]*se];
   const ppm=h/1.42*300/W,ox=(X-W/2)*300/W/ppm,oy=-(Y-HH/2)*300/W/ppm,ctr=[0,.86,0],dot3=(p,o)=>p[0]*o[0]+p[1]*o[1]+p[2]*o[2],hd=V(q.kid.head,V(V(ctr,Rr,-ox),Uu,-oy),-1);
-  IRG.face=looks&&looks.length&&-dot3(q.kid.face,Ff)>.12?[150+dot3(hd,Rr)*ppm,125-dot3(hd,Uu)*ppm,q.kid.r*ppm,dot3(q.kid.face,Rr)*.8,-dot3(q.kid.face,Uu)*.8,Math.atan2(dot3(q.kid.hu,Rr),dot3(q.kid.hu,Uu))]:null;gl.viewport(0,0,300,250);
+  IRG.pj=p=>{const v=V(p,V(V(ctr,Rr,-ox),Uu,-oy),-1);return[150+dot3(v,Rr)*ppm,125-dot3(v,Uu)*ppm,ppm];};IRG.face=looks&&looks.length&&-dot3(q.kid.face,Ff)>.12?[150+dot3(hd,Rr)*ppm,125-dot3(hd,Uu)*ppm,q.kid.r*ppm,dot3(q.kid.face,Rr)*.8,-dot3(q.kid.face,Uu)*.8,Math.atan2(dot3(q.kid.hu,Rr),dot3(q.kid.hu,Uu))]:null;gl.viewport(0,0,300,250);
   gl.uniform2f(u('res'),300,250);gl.uniform3fv(u('R'),Rr);gl.uniform3fv(u('U'),Uu);gl.uniform3fv(u('F'),Ff);gl.uniform3fv(u('P0'),V(V(ctr,Rr,-ox),Uu,-oy));gl.uniform1f(u('ppm'),ppm);const X0=q.xA;gl.uniform1f(u('X0'),X0);gl.uniform1f(u('tm'),t);
   const AA=[],BB=[];for(const f of[q.big,q.kid])for(let i=0;i<15;i++){const s=f.S[Math.min(i,f.S.length-1)];AA.push(...s[0],s[2]);BB.push(...s[1],s[3]);}gl.uniform4fv(u('A'),AA);gl.uniform4fv(u('B'),BB);
   gl.uniform3fv(u('face'),[...q.big.face,...q.kid.face]);gl.uniform3fv(u('hc'),[...q.big.head,...q.kid.head]);gl.uniform1fv(u('hr'),[q.big.r,q.kid.r]);gl.uniform3fv(u('nb'),q.kid.nb);gl.uniform3fv(u('hu'),[...q.big.hu,...q.kid.hu]);gl.uniform3fv(u('bk'),q.kid.back);gl.uniform3fv(u('bd'),q.kid.bdir);gl.uniform3fv(u('bf'),q.kid.fwd);gl.uniform4f(u('hold'),...q.hold,1);
@@ -722,10 +728,20 @@ const BAR=new URLSearchParams(location.search).has('bar');
 function withhold(x,[fx,fy,r,sx=0,sy=0,roll=0]){if(!BAR)return;const k=W/300;x.save();x.translate((fx+sx*r)*k,(fy+(sy-.08)*r)*k);x.rotate(roll);x.fillStyle='#000';x.fillRect(-1.42*r*k,-.42*r*k,2.84*r*k,.84*r*k);x.restore();}
 /* what the sensor and the video link do to that picture */
 const SENS=canvas(300,250),SOFT=canvas(150,125),NOISE=[];
+/* Three pigeons cross the street just before the second look. The child's eyes follow them up, and there it is. */
+const FLOCK=[[0,0,0,1,8.1,0],[.16,.95,-.35,1.12,8.9,2],[.27,-.75,.4,.9,7.6,4]]; // delay, side, height, speed, wing beats, own rhythm
+function birds(g,v){const l=(v.looks||[]).find(l=>l[2]===1);if(!l||!IRG||!IRG.pj)return;const u=v.ph-l[0]+.8;if(u<0||u>1.8)return;const J=IRG.pj;
+  for(const[d,dx,dy,k,hz,own]of FLOCK){const q=u-d;if(q<0)continue;const at=q=>[2.9+dx-q*(2.2+.9*Math.sin(own+q*1.7))+.3*Math.sin(q*4+own),.8+dy+q*.9+q*q*.9+.05*Math.sin(q*hz*6.28+own-1.2),3.9-q*6.2*k],c=at(q),o=J(c);if(o[0]<-40||o[0]>340||o[1]<-40||o[1]>290)continue;
+    const f=nrm(V(at(q+.05),c,-1)),turn=.35*Math.sin(q*3+own),s0=nrm(cross(f,[0,1,0])),up=nrm(V(cross(s0,f),s0,turn)),s=nrm(cross(f,up)),a=q*hz*6.283+own,P=(x,z,y)=>J(V(V(V(c,f,x),s,z),up,y));
+    // the arm of the wing leads, the hand follows a moment later and folds on the way up
+    const b=.62*Math.sin(a)+.12,h=b+.75*Math.sin(a-1.1),fold=.62+.38*Math.max(0,-Math.cos(a+.3)),poly=(c,...p)=>{g.fillStyle=c;g.beginPath();p.forEach((v,i)=>i?g.lineTo(v[0],v[1]):g.moveTo(v[0],v[1]));g.closePath();g.fill();};
+    for(const e of[1,-1]){const wy=.14*Math.sin(b),wz=.03+.14*Math.cos(b),ty=wy+.19*fold*Math.sin(h),tz=wz+.19*fold*Math.cos(h);poly(e*Math.cos(a)>0?'#808080':'#767676',P(.075,.03*e,.01),P(.1,wz*e,wy),P(-.02,tz*e,ty),P(-.07,(wz+.05)*e,wy),P(-.07,.03*e,0));}
+    poly('#6c6c6c',P(-.08,.022,0),P(-.2,.05,-.01),P(-.21,0,-.01),P(-.2,-.05,-.01),P(-.08,-.022,0));g.lineCap='round';
+    for(const[x0,x1,w,col]of[[-.09,.06,.085,'#949494'],[.06,.125,.05,'#a4a4a4']]){const m=P(x0,0,0),n=P(x1,0,x1>.1?.015:0);g.strokeStyle=col;g.lineWidth=w*o[2];g.beginPath();g.moveTo(m[0],m[1]);g.lineTo(n[0],n[1]);g.stroke();}}}
 const ACC=canvas(300,250),BLUR=canvas(60,50);let accT=-9;
-function irPost(x,src,t,soft=0){const s=SENS.getContext('2d'),w=300,hh=250;
+function irPost(x,src,t,soft=0,extra){const s=SENS.getContext('2d'),w=300,hh=250;
   // the sensor is slow: a trace of the last picture stays in the next one
-  const g=ACC.getContext('2d'),dt=t-accT;accT=t;g.globalAlpha=dt>=0&&dt<.2?1-Math.exp(-Math.max(.012,dt)/.019):1;g.drawImage(src,0,0);
+  const g=ACC.getContext('2d'),dt=t-accT;accT=t;g.globalAlpha=dt>=0&&dt<.2?1-Math.exp(-Math.max(.012,dt)/.019):1;g.drawImage(src,0,0);if(extra)extra(g);
   if(soft>.02){const b=BLUR.getContext('2d');b.imageSmoothingEnabled=true;b.imageSmoothingQuality='high';b.drawImage(ACC,0,0,60,50);}src=ACC;s.globalAlpha=1;s.globalCompositeOperation='source-over';s.drawImage(src,0,0);if(soft>.02){s.imageSmoothingEnabled=true;s.imageSmoothingQuality='high';s.globalAlpha=Math.min(.85,soft);s.drawImage(BLUR,0,0,w,hh);s.globalAlpha=1;}
   // tone: cool ground sinks, bodies bloom
   s.globalCompositeOperation='multiply';s.globalAlpha=.42;s.drawImage(src,0,0);s.globalCompositeOperation='source-over';
