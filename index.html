@@ -413,11 +413,19 @@ const DT=.02,CRUISE=.95,AHEAD=.16,ADULT={H:1.72,T:.575},KIDW={H:1.13,T:.385};
 /* what a child does on the way: swings the arms, looks up to say something, skips, dawdles. One thing every few seconds, never next to a stop. */
 const WAY=['swing','up','skip','lag','up','swing','lag','skip'],BLOCK=6.2,acts=t=>{const k=Math.max(0,Math.floor(t/BLOCK));return[WAY[k%8],t-k*BLOCK-.9-.5*Math.sin(k*2.7)];},CAT=[17.2,-1.75];
 const PLANS={};
-function plan(bows,looks=[]){const key=bows.join()+'|'+looks.join();if(PLANS[key])return PLANS[key];const old=Object.keys(PLANS);if(old.length>5)delete PLANS[old[0]];
+/* What the two do in the last seconds. In two of three endings the adult bends down to the child, otherwise the child hears it and looks up.
+   Whatever has already begun goes on. DOWN is a bend that nobody gets up from. */
+const BENDS=.66;let DOWN=-1,CUT=0;
+function atLast(st,dice){const now=st.ph,soon=[...st.bows,...st.looks.map(l=>l[0])].filter(v=>v>now),look=st.looks.some(l=>now>l[0]-1&&now+.95<l[0]+l[1]+2.05),b=st.bows.find(b=>now>b-1.2&&now<b+4.6);DOWN=-1;CUT=Math.min(now+.8,...soon.map(v=>v-3.4)); // what was planned up to here stays as it was
+  if(b!=null&&now<b+2.7){DOWN=b;return'bend';}
+  if(!look)st.looks=st.looks.filter(l=>l[0]<now);
+  if(b==null&&dice<BENDS){DOWN=now+.85;st.bows=[...st.bows.filter(b=>b<now),DOWN];return'bend';}
+  if(!look)st.looks=[...st.looks,[now+.95,9,2]];return'look';}
+function plan(bows,looks=[]){const key=bows.join()+'|'+looks.join()+'|'+DOWN+'|'+(DOWN>0||looks.some(l=>l[2]===2)?CUT:0);if(PLANS[key])return PLANS[key];const old=Object.keys(PLANS);if(old.length>5)delete PLANS[old[0]];
   const N=15000,xa=new Float32Array(N),xc=new Float32Array(N),va=new Float32Array(N),stops=[];let t0=5.2;
-  for(const[b,gap]of[...bows.map(b=>[b,8]),...looks.map(l=>[l[0],l[1]+5]),[1e9,0]].sort((p,q)=>p[0]-q[0])){while(t0<Math.min(b-3.4,N*DT)){stops.push(t0);t0+=8.6+1.7*Math.sin(t0*3.1);}t0=Math.max(t0,b+gap);}
-  let a=0,c=AHEAD,A=CRUISE,C=CRUISE;for(let i=0;i<N;i++){const t=i*DT,d=stops.find(v=>t>=v&&t<v+3),b=bows.find(v=>t>=v&&t<v+4.2),dt=d==null?9:t-d,bt=b==null?9:t-b,l=looks.find(v=>t>=v[0]&&t<v[0]+v[1]),lt=l?t-l[0]:-1; // the child stops first, the adult feels it in the hand
-    const ta=(dt>.42&&dt<1.75)||bt<3.7||(lt>.45&&lt<l[1]-.15)?0:CRUISE,held=dt<1.42||bt<3.55||lt>=0,tc=held?0:Math.max(0,Math.min(1.4,A+1.9*(AHEAD+.05*Math.sin(t*.9)-(acts(t)[0]==='lag'&&acts(t)[1]>0&&acts(t)[1]<2?.36:0)-(c-a))));
+  for(const[b,gap,quiet]of[...bows.map(b=>[b,8,b===DOWN&&b>CUT+.04?b-CUT:3.4]),...looks.map(l=>[l[0],l[1]+5,l[2]===2?l[0]-CUT:3.4]),[1e9,0,0]].sort((p,q)=>p[0]-q[0])){while(t0<Math.min(b-quiet,N*DT)){stops.push(t0);t0+=8.6+1.7*Math.sin(t0*3.1);}t0=Math.max(t0,b+gap);}
+  let a=0,c=AHEAD,A=CRUISE,C=CRUISE;for(let i=0;i<N;i++){const t=i*DT,d=stops.find(v=>t>=v&&t<v+3),b=bows.find(v=>t>=v&&t<v+4.2+(v===DOWN?3:0)),lie=b!=null&&b===DOWN?3:0,dt=d==null?9:t-d,bt=b==null?9:t-b,l=looks.find(v=>t>=v[0]&&t<v[0]+v[1]),lt=l?t-l[0]:-1; // the child stops first, the adult feels it in the hand
+    const ta=(dt>.42&&dt<1.75)||bt<3.7+lie||(lt>.45&&lt<l[1]-.15)?0:CRUISE,held=dt<1.42||bt<3.55+lie||lt>=0,tc=held?0:Math.max(0,Math.min(1.4,A+1.9*(AHEAD+.05*Math.sin(t*.9)-(acts(t)[0]==='lag'&&acts(t)[1]>0&&acts(t)[1]<2?.36:0)-(c-a))));
     A+=(ta-A)*(1-Math.exp(-DT*(ta<A?4.6:3.4)));C+=(tc-C)*(1-Math.exp(-DT*(held?9:7)));if(A<.012)A=0;if(C<.012)C=0;a+=A*DT;c+=C*DT;xa[i]=a;xc[i]=c;va[i]=A;}
   const at=(x,t)=>{const k=Math.max(0,Math.min(N-1.001,t/DT)),i=k|0;return x[i]+(x[i+1]-x[i])*(k-i);};
   const steps=(x,T)=>{const n=Math.floor(N*DT/T)-3,F=new Float32Array(n),mv=new Uint8Array(n);for(let k=0;k<n;k++){const f=at(x,k*T+T*.481);if(k<2||Math.abs(f-F[k-2])>.045){F[k]=f;mv[k]=1;}else F[k]=F[k-2];}return{F,mv,T};};
@@ -434,7 +442,7 @@ function foot(st,side,t,x,H){const T=st.T,k0=Math.floor(t/T),k=k0-((k0-side)%2+2
 let at0=()=>0;
 /* 15 round segments per person, metres, x = along the road, y = up. o.x is the hips on the road, o.org the camera origin */
 function figure(P0,o){const H=P0.H,B=o.bow||0,c=H<1.4,k=H/1.7,f=c?1.06*k:k,S=[],st=o.st,T=st.T,t=o.t,go=Math.min(1,o.v/CRUISE),ph=Math.PI*t/T; // ph grows by pi with every step
-  const th=.245*H,sh=.246*H,Lg=th+sh,hw=c?.068:.09*k,sw=c?.13:.172,an=.046*H,ball=.072*H;
+  const th=.245*H,sh=.246*H,Lg=th+sh,hw=c?.068:.09*k,sw=c?.13:.185,an=.046*H,ball=.072*H;
   at0=(_,tt)=>o.xAt(tt);
   const ft=[0,1].map(i=>{const m=foot(st,i,t,o.x,H),a=m.a*RAD,X=m.x-o.org,z=(i?1:-1)*hw*(c?1.1:.86)+o.z;let A;
     if(a<0){A=[X+ball-Math.cos(a)*ball+Math.sin(-a)*an*.55,m.y-Math.sin(a)*ball+Math.cos(a)*an,z];}else A=[X-.035*H+Math.cos(a)*.035*H-Math.sin(a)*an*.7,m.y+Math.sin(a)*.035*H+Math.cos(a)*an,z];
@@ -451,10 +459,10 @@ function figure(P0,o){const H=P0.H,B=o.bow||0,c=H<1.4,k=H/1.7,f=c?1.06*k:k,S=[],
   const lean=((c?3:2.4)*go+Math.cos(ph*2+.7)*.9*go+B*(o.crouch?47:0)+(o.tilt||0)+(o.acc||0)*3.2)*RAD,side=B*(o.side||0)-shift*1.2,up=(d,z,x=0)=>[Math.sin(lean)*d+x,Math.cos(lean)*d,z+side*d];
   const chest=.245*H,neck=.315*H,sx=q=>up(chest+.035*H,q*sw),nod=o.nod||0,hr=c?.09:.092*k,hc=up(neck+(c?.078:.068)*H,0,.012*H+nod*.022*H-Math.sin(lean)*.02*H);let face=rot(nrm([Math.cos(nod),-Math.sin(nod),o.turn||0]));
   const add=(a,b,ra,rb,G=P)=>S.push([G(a),G(b),ra,rb]);
-  add([0,0,-hw*.6],[0,0,hw*.6],(c?.12:.108)*f,(c?.12:.108)*f,HP);add(up(.05*H,0),up(chest*.92,0,.01*H),(c?.132:.124)*f,(c?.136:.13)*f);add(up(chest,-sw*.66),up(chest,sw*.66),(c?.098:.09)*f,(c?.098:.09)*f);
+  add([0,0,-hw*.6],[0,0,hw*.6],(c?.12:.108)*f,(c?.12:.108)*f,HP);add(up(.05*H,0),up(chest*.92,0,.01*H),(c?.132:.106)*f,(c?.136:.127)*f);add(up(chest,-sw*.66),up(chest,sw*.66),(c?.098:.09)*f,(c?.098:.09)*f);
   const knees=[];ft.forEach((q,i)=>{const h=HP([0,0,(i?1:-1)*hw]),K=reach(h,q.A,th,sh,[1,.1,(i?1:-1)*(.05+B*.35)])[0];knees.push([h,K,q.A]);S.push([h,K,.088*f,.066*f],[K,q.A,.064*f,.052*f],[q.E,q.T,(c?.048:.04)*f,(c?.042:.034)*f]);});
   // the free arm goes with the opposite leg, from the shoulder, and the elbow gives a little on the way forward
-  const s=o.freeSide?1:-1,sf=(o.freeSide?1:-1)*sg,A=sx(s),a=((c?20:14)*sf*go+(c?4:1)+(o.wave||0))*RAD,e=((c?22:12)+(c?12:13)*Math.max(0,sf)*go)*RAD,ot=(c?.05:.028)*H,E=[A[0]+Math.sin(a)*.172*H,A[1]-Math.cos(a)*.168*H,A[2]+s*ot],Q=[E[0]+Math.sin(a+e)*.15*H,E[1]-Math.cos(a+e)*.15*H,E[2]+s*.004*H],hv=nrm(V(Q,E,-1));
+  const s=o.freeSide?1:-1,sf=(o.freeSide?1:-1)*sg,A=sx(s),a=((c?20:16)*sf*go+(c?4:-3)+(o.wave||0))*RAD,e=((c?22:19)+(c?12:13)*Math.max(0,sf)*go)*RAD,ot=(c?.05:.036)*H,E=[A[0]+Math.sin(a)*.172*H,A[1]-Math.cos(a)*.168*H,A[2]+s*ot],Q=[E[0]+Math.sin(a+e)*.15*H,E[1]-Math.cos(a+e)*.15*H,E[2]+s*.004*H],hv=nrm(V(Q,E,-1));
   add(A,E,(c?.068:.058)*f,(c?.06:.05)*f);add(E,Q,(c?.058:.049)*f,(c?.049:.041)*f);add(Q,V(Q,hv,.05*H),.031*f,.025*f);
   const sho=P(sx(-s)),l1=.172*H,l2=.185*H,hold=o.hold||V(sho,[0,-1,0],l1+l2),[el,wr]=reach(sho,hold,l1,l2,[-.6,-.8,-s*.35]);S.push([sho,el,(c?.066:.058)*f,(c?.058:.05)*f],[el,wr,(c?.055:.049)*f,(c?.036:.034)*f]);
   let hp=P(hc),hu=[0,1,0];const G=o.gaze;
@@ -478,14 +486,14 @@ function gazeAt(looks,tm,t,cam){const l=(looks||[]).find(v=>tm>=v[0]&&tm<v[0]+v[
   return{u,dur:l[1],b,on:Math.min(1,keys(u,g.p)),y:keys(u,g.y),p:keys(u,g.p),roll:keys(u,g.r)+b*.02*Math.sin(t*1.3),yaw:yaw+.03*Math.sin(t*.9+1)*b,pitch:cam[1]+.025*Math.sin(t*1.17)*b,twist:Math.max(.3,yaw-1.15)*b};}
 /* both people at walking time tm. bows: the moments when the adult bends down */
 function couple(tm,t,bows,looks=[],cam=[.4,.7]){const P=plan(bows,looks),G=gazeAt(looks,tm,t,cam),xA=P.at(P.xa,tm),xC=P.at(P.xc,tm),spd=x=>(P.at(x,tm+.05)-P.at(x,tm-.05))/.1,vA=spd(P.xa),vC=spd(P.xc),acc=(P.at(P.va,tm+.12)-P.at(P.va,tm-.12))/.24;
-  const d=P.stops.find(v=>tm>=v&&tm<v+4),u=d==null?-1:tm-d,b=bows.find(v=>tm>=v&&tm<v+4.4),w=b==null?-1:tm-b,win=(v,a,z,f)=>v<0?0:ease((v-a)/f)*(1-ease((v-z)/f));
-  const near=st=>Math.max(0,...(st?P.stops:[]).map(q=>win(tm-q+.8,0,4.6,.6)),...bows.map(q=>win(tm-q+.8,0,5.6,.6)),...looks.map(l=>win(tm-l[0]+1.4,0,l[1]+4,.6))),quiet=1-near(true),[what,f]=acts(tm),does=(n,d)=>what===n?quiet*win(f+.4,0,d,.6):0;
+  const d=P.stops.find(v=>tm>=v&&tm<v+4),u=d==null?-1:tm-d,b=bows.find(v=>tm>=v&&tm<v+4.4+(v===DOWN?3:0)),w=b==null?-1:tm-b,win=(v,a,z,f)=>v<0?0:ease((v-a)/f)*(1-ease((v-z)/f));
+  const near=st=>Math.max(0,...(st?P.stops:[]).map(q=>win(tm-q+.8,0,4.6,.6)),...bows.map(q=>win(tm-q+.8,0,5.6,.6)),...looks.map(l=>win(tm-l[0]+(l[2]===2?.9:1.4),0,l[1]+4,.6))),quiet=1-near(true),[what,f]=acts(tm),does=(n,d)=>what===n?quiet*win(f+.4,0,d,.6):0;
   const skip=does('skip',3.4),chat=does('up',2.1),swing=does('swing',4),dx=CAT[0]-xC,cat=(1-near(false))*ease((3-dx)/1.1)*ease((dx+1.5)/.9); // the cat is a reason to stand still
   const Gc=G||(cat>0?{on:cat,y:cat,p:cat,b:0,roll:.06*cat,yaw:Math.min(1.75,Math.atan2(1.43,dx)),pitch:-.5,twist:.35*cat*Math.max(0,1-dx/3)}:null);
   const Ga=G&&G.dur>5?{on:keys(G.u,SEARCH.w),y:keys(G.u,SEARCH.w),p:keys(G.u,SEARCH.p),roll:0,yaw:Math.PI/2+cam[0]+keys(G.u,SEARCH.yaw),pitch:.62+.08*Math.sin(t*1.9)}:null,tug=G&&G.dur>5?win(G.u,6.95,7.35,.24)+.8*win(G.u,7.75,8.2,.28):0;
-  P.C.skip=skip;const B=win(w,.75,2.75,.75),look=Math.max(win(u,.2,2.5,.4),win(w,.35,.9,.4)),back=Math.max(win(u,.55,2.1,.45),win(w,.2,.8,.4),G?win(G.u,.75,G.dur-.5,.55):0),idle=G?G.b:0,trot=vC>1.08?Math.min(1,(vC-1.08)*4):0;
+  P.C.skip=skip;const B=win(w,.75,2.75+(b!=null&&b===DOWN?3:0),.75),look=Math.max(win(u,.2,2.5,.4),win(w,.35,.9,.4)),back=Math.max(win(u,.55,2.1,.45),win(w,.2,.8,.4),G?win(G.u,.75,G.dur-.5,.55):0),idle=G?G.b:0,trot=vC>1.08?Math.min(1,(vC-1.08)*4):0;
   const K={t:tm,st:P.C,x:xC,org:xA,v:vC,xAt:q=>P.at(P.xc,q),z:-.32,freeSide:0,skip,nod:-.05-look*.62-B*.5-chat*.6,turn:.05+look*.6+B*.55+chat*.75,tilt:-3*look-2*idle+idle*.7*Math.sin(t*1.6),wave:trot*6+idle*2.5*Math.sin(t*1.1),twist:Gc?Gc.twist:0,gaze:Gc};
-  const A={t:tm,st:P.A,x:xA,org:xA,v:vA,xAt:q=>P.at(P.xa,q),acc,z:.3,freeSide:1,bow:B,crouch:true,yaw:.95,side:-.05,tilt:idle*.6*Math.sin(t*1.25+2),twist:idle*.16+(Ga?Ga.y*.25:0),gaze:Ga,nod:.08+Math.max(back,chat*.9)*.32+B*.3+idle*.04*Math.sin(t*.8),turn:-Math.max(back,chat*.9)*.8-B*.1};
+  const A={t:tm,st:P.A,x:xA,org:xA,v:vA,xAt:q=>P.at(P.xa,q),acc,z:.3,freeSide:1,bow:B,crouch:true,yaw:Math.max(.95,Math.min(1.7,Math.atan2(.62,xC-xA))),side:-.05,tilt:idle*.6*Math.sin(t*1.25+2),twist:idle*(1-B)*1.08+(Ga?Ga.y*(1-B)*.1:0),gaze:Ga&&B>0?{...Ga,on:Ga.on*(1-B),y:Ga.y*(1-B),p:Ga.p*(1-B)}:Ga,nod:.08+Math.max(back,chat*.9)*.32+B*.3+idle*.04*Math.sin(t*.8),turn:-Math.max(back,chat*.9)*.8-B*.1};
   let kid=figure(KIDW,K),big=figure(ADULT,A);const sw=Math.sin(tm*Math.PI/KIDW.T*.5),h=[kid.sho[0]*.55+big.sho[0]*.45+swing*.17*sw+tug*.07,.79+swing*.07*sw*sw+tug*.06,-.07+tug*.03];let g=h;
   const pull=(m,f)=>{const v=V(g,m.sho,-1),l=len3(v),r=m.arm*f;if(l>r)g=V(m.sho,v,r/l);};for(let i=0;i<14;i++){pull(big,.97);pull(kid,.95);}
   const crown=V(kid.head,[-.01,kid.r*1.03,.03]),hb=g.map((v,i)=>v+(crown[i]-v)*B),rest=[kid.sho[0]+.03,.5,kid.sho[2]+.03],q=ease(B*1.4);
@@ -546,13 +554,14 @@ float mhead(vec3 p){vec3 q=ml(p);float L=length(q);if(L>22.)return(L-15.)*.01;fl
 float marm(vec3 p,vec4 a,vec4 b,vec4 c){vec3 u=normalize(c.xyz-a.xyz);float d=sm(cap(p,a,b),cap(p,vec4(b.xyz,a.w*.86),vec4(c.xyz,c.w*1.12)),.03),e=dot(p-b.xyz,u);return d-.0035*sin(e*150.+p.z*25.)*exp(-e*e*110.);}
 float marms(vec3 p){return min(marm(p,A[9],B[9],B[10]),marm(p,A[12],B[12],B[13]));}
 float mhand(vec3 p){return min(cap(p,vec4(A[11].xyz,.025),vec4(B[11].xyz,.021)),cap(p,vec4(B[13].xyz,.026),vec4(hold.xyz,.035)));}
+float scarf(vec3 p){vec3 u=normalize(B[1].xyz-A[1].xyz),q=p-(A[2].xyz+B[2].xyz)*.5-u*.085;float h=dot(q,u);vec3 e=q-u*h;return length(vec2(length(e)-.062,h-.012*sin(atan(e.z,e.x)*3.)))-.036;}
 float man(vec3 p){vec3 a=(A[0].xyz+B[0].xyz)*.5;float far=cap(p,vec4(a-vec3(0.,.48,0.),.62),vec4(hc[0],.5));if(far>.14)return far;
  float d=1e3;for(int i=0;i<3;i++)d=sm(d,cap(p,A[i],B[i]),.045);
  d=sm(d,min(leg(p,A[3],B[3],B[4],A[5],B[5],1.),leg(p,A[6],B[6],B[7],A[8],B[8],1.)),.035);
- vec3 b=mix(a,(B[3].xyz+B[6].xyz)*.5,.62);vec3 cv=normalize(b-a);d=sm(d,max(cap(p,vec4(a,.128),vec4(b+cv*.16,.16)),dot(p-b,cv)-.13),.05); // the coat moves with the legs and ends in a hem
+ vec3 b=mix(a,(B[3].xyz+B[6].xyz)*.5,.62);vec3 cv=normalize(b-a),up=normalize(B[1].xyz-A[1].xyz);float bl=length(b-a);cv=normalize(cv+vec3(0.,-1.3,0.)*(1.-smoothstep(.75,.97,-cv.y)));b=a+cv*bl;d=sm(d,max(cap(p,vec4(a,.118),vec4(b+cv*.13,.146)),dot(p-b,cv)-.07),.05);float wy=dot(p-a,up)-.1;d+=.013*exp(-wy*wy*260.); // the coat moves with the legs and ends in a hem
  if(d<.04)d-=.02*(vn(vec2(p.x*17.+p.z*12.,p.y*2.6))-.5)*smoothstep(a.y+.12,a.y-.2,p.y)*smoothstep(b.y-.26,b.y-.1,p.y);
  float sh=min(length(p-A[9].xyz),length(p-A[12].xyz));d=sm(d,marms(p),mix(.07,.014,smoothstep(.05,.18,sh)));
- d=sm(d,cap(p,vec4((A[2].xyz+B[2].xyz)*.5,.075),vec4(hc[0]-Ju*.1-face[0]*.03,.062)),.03); // collar
+ d=sm(d,cap(p,vec4((A[2].xyz+B[2].xyz)*.5,.075),vec4(hc[0]-Ju*.1-face[0]*.03,.052)),.03);d=min(d,scarf(p));
  return min(min(d,mhand(p)),mhead(p));}
 float ppl(vec3 p){return min(min(man(p),kid(p)),bag(p));}
 float rb(vec3 p,vec3 b,float r){vec3 d=abs(p)-b+r;return length(max(d,0.))+min(max(d.x,max(d.y,d.z)),0.)-r;}
@@ -634,7 +643,7 @@ void main(){Hf=face[1];Hu=normalize(hu[1]-Hf*dot(hu[1],Hf));Hr=cross(Hf,Hu);CX=1
    else{T=.225+.05*vn(p.xz*5.+p.y*3.)+.05*vn(p.xz*13.+p.y*6.)+.03*smoothstep(.2,1.2,p.y);}}break;}t+=max(m*.85,.012);if(t>best)break;}}
  // ---- lamp posts, one every 25 m, analytic ----
  {float lx=(floor((o.x+d.x*tg+X0)/25.)+.5)*25.-X0;vec2 a=vec2(lx,2.86);float b=length(max(abs(vec2(g.x-lx,g.z-2.86))-.0,0.));if(best>tg-.01)T-=.1*smoothstep(.24,.1,b);
-  float dd=dot(d.xz,d.xz),tl=dot(a-o.xz,d.xz)/dd;vec2 m=o.xz+d.xz*tl-a;float y=o.y+d.y*tl,rr=max(y<.75?.085:.058,pw*.75),e=length(m);if(e<rr&&y>0.&&tl<best+.3){best=min(best,tl);float n=e/rr*sign(m.x);T=.3+.05*n-.07*n*n+.05*(vn(vec2(n*2.,y*6.))-.5)-.07*smoothstep(.03,.01,abs(y-.75))+.05*step(abs(y-.45),.13)*step(abs(n),.6);}}
+  float dd=dot(d.xz,d.xz),tl=dot(a-o.xz,d.xz)/dd;vec2 m=o.xz+d.xz*tl-a;float y=o.y+d.y*tl,rr=max(y<.75?.085:.058,pw*1.3),e=length(m);if(e<rr&&y>0.&&tl<best+.3){best=min(best,tl);float n=e/rr*sign(m.x);float P=.3+.05*n-.07*n*n+.05*(vn(vec2(n*2.,y*6.))-.5)-.07*smoothstep(.03,.01,abs(y-.75))+.05*step(abs(y-.45),.13)*step(abs(n),.6);T=mix(T,P,min(1.,smoothstep(1.,.45,abs(n))*1.3)*min(1.,.06/pw+.35));}}
  // ---- the two people ----
  vec3 c0=vec3(0.,.85,0.);vec3 oc=c0-o;float tc=dot(oc,d);float off=length(oc-d*tc);float mn=1.;
  if(off<1.35){float t=max(tc-1.25,.05);for(int i=0;i<56;i++){vec3 p=o+d*t;float m=ppl(p);mn=min(mn,m);if(m<.004){if(t<best){best=t;mn=0.;vec2 e=vec2(.012,0.);vec3 N=normalize(vec3(ppl(p+e.xyy)-m,ppl(p+e.yxy)-m,ppl(p+e.yyx)-m));float fc=clamp(-dot(N,d),0.,1.);
@@ -658,9 +667,9 @@ void main(){Hf=face[1];Hu=normalize(hu[1]-Hf*dot(hu[1],Hf));Hr=cross(Hf,Hu);CX=1
    else if(!k&&mhead(p)<.005){vec3 q=ml(p);float s=abs(q.x),b=q.y,H=mhair(q);
      float f=.72-.22*exp(-pow((s-3.1)/1.4,2.)-pow((b+.4)/.75,2.))-.13*exp(-pow(q.x/1.1,2.)-pow((b+3.7)/1.,2.))-.15*exp(-pow(q.x/2.1,2.)-pow((b+7.1)/.45,2.));T=mix(f,.4+.16*vn(vec2(q.x*2.3+3.,q.z*.6+b*.4)),H);}
    else if(!k&&p.y>min((A[0].y+B[0].y)*.5,1.)-.3){vec3 pv=(A[0].xyz+B[0].xyz)*.5;float ar=marms(p),y=p.y-pv.y,fold=vn(vec2(p.x*13.+p.z*7.,p.y*11.))-.5,wool=vn(vec2(p.x*47.-p.z*31.,p.y*47.))-.5;T=.56+.1*fold+.04*wool;
-     if(ar<.006){float e=min(length(p-B[9].xyz),length(p-B[12].xyz));T+=.02+.06*exp(-e*e*220.)+.05*smoothstep(.075,.03,min(length(p-B[10].xyz),length(p-B[13].xyz)));}
-     else{T-=.13*smoothstep(.035,.004,ar)*smoothstep(.1,.26,min(length(p-A[9].xyz),length(p-A[12].xyz)));T-=.07*exp(-pow((y-.1)*45.,2.));T+=.05*smoothstep(-.2,-.29,y);} // the shadow of the sleeve, the belt, the warmer hem
-     vec3 nk=p-hc[0]+Ju*.13;T+=.09*exp(-dot(nk,nk)*130.);}
+     if(ar<.006){float e=min(length(p-B[9].xyz),length(p-B[12].xyz));T+=.035+.06*exp(-e*e*220.)+.05*smoothstep(.075,.03,min(length(p-B[10].xyz),length(p-B[13].xyz)));}
+     else{T-=.19*smoothstep(.04,.004,ar)*smoothstep(.06,.2,min(length(p-A[9].xyz),length(p-A[12].xyz)));vec3 u=normalize(B[1].xyz-A[1].xyz),fw=normalize(cross(u,B[2].xyz-A[2].xyz));fw*=sign(dot(fw,face[0])+.3);float wy=dot(p-pv,u)-.1,sd=dot(p-pv,normalize(cross(u,fw))),fr=step(.0,dot(p-pv,fw));T-=.1*exp(-wy*wy*2200.);T+=.05*smoothstep(-.12,-.24,wy);T+=.08*fr*exp(-sd*sd*5000.);T-=.05*exp(-pow((abs(sd)-.09)*60.,2.)-pow((wy+.09)*28.,2.));T-=.05*smoothstep(.0,-.12,wy)*smoothstep(.35,.7,vn(vec2(sd*26.,wy*3.)));T+=.05*exp(-pow((wy-.24)*9.,2.));} // the shadow of the sleeve, the belt, the warmer hem
+     vec3 nk=p-hc[0]+Ju*.13;T+=.09*exp(-dot(nk,nk)*130.);if(scarf(p)<.005)T=.46+.12*vn(vec2(p.x*40.+p.z*30.,p.y*60.));}
    else{ // trousers: warmer where the cloth is tight, over the knee and the thigh. The shoes are cold, and the sole is colder
      float z=k?.74:1.,s0,s1,k0,k1,n0;if(k){s0=shoe(p,B[19],A[20],B[20],z);s1=shoe(p,B[22],A[23],B[23],z);k0=min(length(p-B[18].xyz),length(p-B[21].xyz));n0=min(length(p-B[19].xyz),length(p-B[22].xyz));}
      else{s0=shoe(p,B[4],A[5],B[5],z);s1=shoe(p,B[7],A[8],B[8],z);k0=min(length(p-B[3].xyz),length(p-B[6].xyz));n0=min(length(p-B[4].xyz),length(p-B[7].xyz));}
@@ -907,7 +916,7 @@ function walkOn(box,x,v){return new Promise(res=>{const st=Object.assign({skin:0
 let LEAVE=80,HURRY=1;
 /* The picture stops one moment before the end. While the player holds, the two people keep walking. */
 /* No sound in here: a camera that far away hears nothing. */
-function stay(box,x,v){return new Promise(res=>{const st=Object.assign({skin:0,dir:1,ph0:v.ph,looks:[]},v),base=S.blastAt||Date.now(),rv=$('#rv');let held=false,ms=0,prev=0,over=false,away=0,since=performance.now();
+function stay(box,x,v){return new Promise(res=>{DOWN=-1;const st=Object.assign({skin:0,dir:1,ph0:v.ph,looks:[]},v),base=S.blastAt||Date.now(),rv=$('#rv');let held=false,ms=0,prev=0,over=false,away=0,since=performance.now();
   drone(0,1.2);cap('Hold the picture, and they keep walking.');box.classList.add('hold');box.tabIndex=0;box.setAttribute('role','button');box.setAttribute('aria-label','Hold to let them keep walking');
   const paint=()=>{const[X,Y]=thermal(x,Object.assign({},st,{clock:new Date(base+ms).toLocaleTimeString('en-GB')}));return[X,Y];};irAt=0;paint();
   const say2=[[4.5,'Someone could vouch for them.'],[11,''],[15,'You can stay as long as you like.'],[23,''],[34,'Nothing else will happen.'],[42,'']];
@@ -926,10 +935,10 @@ function stay(box,x,v){return new Promise(res=>{const st=Object.assign({skin:0,d
     // the sensor recalibrates: the picture stands still for a moment
     if(![26500,70500].some(q=>ms>=q&&ms<q+380))paint();while(say2.length&&ms/1000>say2[0][0])cap(say2.shift()[1]);requestAnimationFrame(f);}
   /* Letting go. The drone is the weapon, and the finger was all that held it up. Nothing happens for a moment. Then it lets go of the zoom, tips over and falls,
-     first hardly at all and then all at once. The child hears it. The picture ends before it arrives. */
+     first hardly at all and then all at once. The picture ends before it arrives. */
   function finish(){over=true;droneCut();cap('');say2.length=0;box.classList.remove('hold','on');for(const[t,fn]of L)removeEventListener(t,fn);
     const[near]=lens(st),h0=st.h*near,x0=st.z*near*1.5,x1=1.2,o=IRG&&IRG.o?[...IRG.o]:[0,0],t0=performance.now(),ph0=st.ph,tt=st.t,z0=st.z,WAITS=.3,FALLS=.75,END=1.9;let last=0;
-    if(!st.looks.some(l=>st.ph>l[0]-1&&st.ph+.95<l[0]+l[1]+2.05)&&!st.bows.some(b=>st.ph>b-1.2&&st.ph<b+4.6))st.looks=[...st.looks.filter(l=>l[0]<st.ph),[st.ph+.95,9,2]];
+    atLast(st,Math.random());
     (function fall(q){if(!box.isConnected)return res(Math.round(ms/1000));const e=Math.max(0,(q-t0)/1000);st.ph=ph0+e;st.t=tt+e;const out=mj((e-WAITS)/.42),f=Math.max(0,e-FALLS),D=f<.9?FAR-17*f*f:FAR-13.77-30.6*(f-.9),zoom=x0*Math.pow(x1/x0,out);
       if(D>END){last=D;st.h=h0*zoom/x0*FAR/D;st.z=Math.min(60,z0*near*st.h/h0);st.dive={D,o,x:zoom,k:mj((e-WAITS-.1)/1.15),q:Math.max(0,1.55*Math.min(1,(h0-66)/150)*(1-out)),roll:.1*Math.sin(f*2.6)*mj(f/.8)+.012*Math.sin(e*31)*mj(f),soft:Math.max(out*Math.exp(-Math.max(0,e-WAITS-.42)*5)*.8*(out<1?out:1),.75*ease((7-D)/5))};thermal(x,Object.assign({},st,{clock:new Date(base+ms+e*1000).toLocaleTimeString('en-GB')}));return requestAnimationFrame(fall);}
       // the last picture hangs, broken, because the next one never comes
