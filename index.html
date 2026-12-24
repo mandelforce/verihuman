@@ -876,8 +876,10 @@ function trackBuild(z,need,ending){return(b,ready)=>{
       music(false);if(!ending){office(2,4);[523,659,784,1046].forEach((n,i)=>tone(n,.22,.05,'triangle',i*.09));
         const bits=Array.from({length:44},()=>[W/2,HH*.5,(Math.random()-.5)*300,-60-Math.random()*220,['#ff5a5a','#ffe14d','#3f8fe0','#fff'][Math.random()*4|0]]),base=document.createElement('canvas');base.width=c.width;base.height=c.height;base.getContext('2d').drawImage(c,0,0);const e0=performance.now();
         (function w(q2){if(!c.isConnected)return;const e=Math.max(0,(q2-e0)/1000);x.drawImage(base,0,0,W,HH);for(const b of bits){x.fillStyle=b[4];x.fillRect(b[0]+b[2]*e,b[1]+b[3]*e+230*e*e,7,7);}hudText(x,'LEVEL CLEAR',W/2,HH*.42,38*Math.min(1,e*5),'#ffe14d','center');hudText(x,n0(score)+' points',W/2,HH*.58,22,'#fff','center');if(e<1.9)requestAnimationFrame(w);else ready(v,true);})(e0);return;}
-      S.blastAt=Date.now();S.blast=new Date().toLocaleTimeString('en-GB');boom(.8);let w=0;(function g(){if(!c.isConnected)return;w+=.05;x.fillStyle=`rgba(255,255,255,${Math.min(1,w)})`;x.fillRect(0,0,W,HH);if(w<1.4)return requestAnimationFrame(g);
-        setTimeout(()=>{x.fillStyle='#0b0b0b';x.fillRect(0,0,W,HH);x.fillStyle='#d6dade';x.font='15px '+getComputedStyle(document.body).fontFamily;x.textAlign='center';x.fillText('No signal',W/2,HH/2);setTimeout(()=>ready(v,true),2600);},900);})();return;}
+      S.blastAt=Date.now();S.blast=new Date().toLocaleTimeString('en-GB');
+      // the picture is simply gone, in silence. Nothing says why: only the last scene does, and it ends on the same two words
+      x.fillStyle='#0b0b0b';x.fillRect(0,0,W,HH);
+      setTimeout(()=>{x.fillStyle='#d6dade';x.font='15px '+getComputedStyle(document.body).fontFamily;x.textAlign='center';x.textBaseline='middle';x.fillText('No signal',W/2,HH/2);setTimeout(()=>ready(v,true),2600);},1100);return;}
     requestAnimationFrame(f);})(t0);};}
 
 // Marta never covers the game: her messages wait until it is over
