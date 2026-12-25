@@ -1004,7 +1004,7 @@ let LEAVE=80,HURRY=1;
 function stay(box,x,v){return new Promise(res=>{DOWN=STARE=-1;const st=Object.assign({skin:0,dir:1,ph0:v.ph,looks:[]},v),base=S.blastAt||Date.now(),rv=$('#rv');let held=false,ms=0,prev=0,over=false,away=0,since=performance.now();
   drone(0,1.2);cap('Hold the picture, and they keep walking.');box.classList.add('hold');box.tabIndex=0;box.setAttribute('role','button');box.setAttribute('aria-label','Hold to let them keep walking');
   const paint=()=>{const[X,Y]=thermal(x,Object.assign({},st,{clock:new Date(base+ms).toLocaleTimeString('en-GB')}));return[X,Y];};irAt=0;paint();
-  const say2=[[4.5,'You are wondering what happens if you let go.'],[10.5,''],[18,'They will not notice.'],[23.5,'']];
+  const say2=[[4.5,'You are wondering what happens if you let go.'],[10.5,''],[18,'They will not notice.'],[23.5,'']];S.told=false; // told: the wondering was said, so it can be answered
   const down=e=>{if(over||held||away)return;e.preventDefault&&e.preventDefault();held=true;prev=performance.now();cap('');box.classList.add('on');requestAnimationFrame(f);};
   const up=()=>{if(!held||over||away)return;held=false;box.classList.remove('on');if(ms<700){since=performance.now();cap('Hold the picture, and they keep walking.');return;}finish();};
   function f(q){if((!held&&!away)||over)return;const dt=Math.min(.1,Math.max(0,(q-prev)/1000))*HURRY;prev=q;ms+=dt*1000;st.t+=dt;st.ph+=dt;
@@ -1019,7 +1019,7 @@ function stay(box,x,v){return new Promise(res=>{DOWN=STARE=-1;const st=Object.as
     if(!away&&ms>=LEAVE*1000){away=ms;say2.length=0;cap('');box.classList.remove('hold','on');box.style.outline='none';}
     if(away){const p=(ms-away)/1000/GOING;leaving(box,st,Math.min(1,p)*GOING);if(p>=1){over=true;S.gone=true;droneCut();for(const[t,fn]of L)removeEventListener(t,fn);return setTimeout(()=>res(Math.round(away/1000)),1500);}}
     // the sensor recalibrates: the picture stands still for a moment
-    if(![26500,70500].some(q=>ms>=q&&ms<q+380))paint();while(say2.length&&ms/1000>say2[0][0])cap(say2.shift()[1]);requestAnimationFrame(f);}
+    if(![26500,70500].some(q=>ms>=q&&ms<q+380))paint();while(say2.length&&ms/1000>say2[0][0]){cap(say2.shift()[1]);S.told=true;}requestAnimationFrame(f);}
   /* Letting go. The drone is the weapon, and the finger was all that held it up. Nothing happens for a moment. Then it lets go of the zoom, tips over and falls,
      first hardly at all and then all at once. The picture ends before it arrives. */
   function finish(){over=true;droneCut();cap('');say2.length=0;box.classList.remove('hold','on');for(const[t,fn]of L)removeEventListener(t,fn);
@@ -1110,7 +1110,7 @@ async function reveal(){
     await wait(3800);cap(tr.score?`You scored ${n0(tr.score)} points.`:`You held it there for ${tr.held} seconds.`);await wait(3400);cap('People make fewer mistakes when it is a game.');await wait(3800);cap('The smaller one was holding a hand.');await wait(4400);stop=true;
   }else{cap(`You refused to follow the moving object. It took ${took('follow2')} to find someone who would.`);await wait(5000);clear();stage.append(box);}
   S.stay=await stay(box,x,last);mem.set(KEY,JSON.stringify(S));
-  clear();await wait(2600);if(S.gone){cap('Nobody is watching them now.');await wait(5000);cap('');await wait(1000);}cap(S.gone?'You stayed until it left.':S.stay?`You stayed for ${dur(S.stay)}.`:'You did not stay.');await wait(3600);if(S.stay&&!S.gone){cap('Now you know.');await wait(4200);}
+  clear();await wait(2600);if(S.gone){cap('Nobody is watching them now.');await wait(5000);cap('');await wait(1000);}cap(S.gone?'You stayed until it left.':S.stay?`You stayed for ${dur(S.stay)}.`:'You did not stay.');await wait(3600);if(S.told&&!S.gone){cap('Now you know.');await wait(4200);}
   clear();await wait(1500);ending(false);
 }
 function line(dl,k,v,d=0){const r=el('div');r.style.animationDelay=d+'s';r.append(el('dt','',k),el('dd','',v));dl.append(r);}
