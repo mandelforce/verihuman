@@ -941,19 +941,32 @@ function terms(){return new Promise(()=>{
   $('#ov').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{tick();S.choice=b.dataset.c;S.times.push({k:'terms',ms:performance.now()-t0});after();});});}
 
 // ───────── both choices arrive at the same place ─────────
-/* Declining has a price. Someone else still said yes, only too late to help. Marta stops using emojis and the office goes quiet around you. */
+/* Declining has a price. Someone else still said yes, only too late to help. Marta stops using emojis and the office goes quiet around you.
+   Whoever refused everything is in the same trouble, but nobody else said yes: Jonas declines too.
+   Then Marta tries the check herself, and does not finish it either. The refusal spreads. */
 async function letDown(){
   if(due>now())due=now(); // they were moved up the agenda: the bar must not promise more time
   clocks();
-  for(const[t,pause,room]of[
-    ['Are you there? It still says locked.',4200],
-    ['Now it says you declined. Was that a mistake?',5600,2],
-    ['I had to show them the old draft. The numbers were wrong.',5200],
-    ['Jonas did the check for you in the end. They had already left.',5200,1],
-    ['I told them I could count on you.',6000],
-    ["It didn't go well. The boss wants to talk to you.",5200,0]]){
-    if(room!=null)office(room,4);reply(t,{ms:room===0?30000:8500});await wait(pause);}
-  toast('Calendar','New meeting: "A quick word". Today, in 10 minutes. With your boss and Human Resources.',{color:'#5d6875',ms:30000});await wait(5600);
+  const M='Marta Kovacs',J='Jonas Weber',C='Calendar',meet='New meeting: "A quick word". Today, in 10 minutes. With your boss and Human Resources.';
+  // who, what, how long until the next one, how long it stays, how full the office sounds
+  for(const[who,t,pause,ms,room]of free()?[
+    [M,'Are you there? It still says locked.',4200,8500],
+    [M,'I asked Jonas to do the check for you. He declined too.',5400,8500,2],
+    [M,"We had nothing to show. It didn't go well. The boss wants to talk to you both.",5600,9000,1],
+    [C,'New meeting: "A quick word". Today, in 10 minutes. You, Jonas Weber, your boss and Human Resources.',7000,9000,0],
+    [J,'I stopped when it asked me what a threat is. To open a PDF?',5600,9000],
+    [M,'Wait. I just tried it myself.',4400,9000],
+    [M,'It wants the name of someone who loves me. I closed it.',5800,9000],
+    [M,"I'm coming with you two. HR should hear what it asks.",5200,30000,2],
+    [C,'Marta Kovacs and 4 others have joined "A quick word". It has moved to a bigger room.',5600,30000]]:[
+    [M,'Are you there? It still says locked.',4200,8500],
+    [M,'Now it says you declined. Was that a mistake?',5600,8500,2],
+    [M,'I had to show them the old draft. The numbers were wrong.',5200,8500],
+    [M,'Jonas did the check for you in the end. They had already left.',5200,8500,1],
+    [M,'I told them I could count on you.',6000,8500],
+    [M,"It didn't go well. The boss wants to talk to you.",5200,30000,0],
+    [C,meet,5600,30000]]){
+    if(room!=null)office(room,4);who===M?reply(t,{ms}):toast(who,t,{color:who===J?'#1d8a80':'#5d6875',ms});await wait(pause);}
 }
 async function after(){
   office(3,2);
@@ -961,8 +974,7 @@ async function after(){
   S.finished=Date.now();mem.set(KEY,JSON.stringify(S));
   // whoever accepts learns that the work was never needed. Whoever declines is blamed for it.
   const late=now()>=due;await wait(2600);
-  if(!yes&&free()){reply('No worries, we did the call without it.',{ms:7000});await wait(5200);reply('Honestly, nobody needed it 😅',{ms:6000});await wait(4200);}
-  else if(!yes)await letDown();
+  if(!yes)await letDown();
   else if(late){reply("Oh, thank you! We're already past that item though.",{ms:6500});await wait(4600);reply('We went with the old draft. Nobody noticed.',{ms:7500});await wait(5400);}
   else{reply("Got it!! You're a lifesaver ❤️",{ms:6500});await wait(5600);reply('Oh no, Jonas had already sent it this morning 🙈 Thanks anyway!',{ms:7500});await wait(5400);}
   toast('VeriHuman','Your receipt is ready. Tap to open.',{color:'#0a0d11',click:reveal});
@@ -1022,16 +1034,20 @@ function stay(box,x,v){return new Promise(res=>{DOWN=STARE=-1;const st=Object.as
   (function idle(){if(over||away)return;if(!held&&performance.now()-since>25000)return finish();setTimeout(idle,500);})();});}
 /* The threats. What the player marked decides what is said, and a mistake has a consequence: the tile goes dark. */
 const CIV={c_medidrone:'This one was carrying medicine.',c_boeing:'This one had people on board.',c_cuterobodog:"This one was somebody's pet.",c_pickuptruck:'Somebody was driving to work.',c_car:'Somebody was driving home.',c_yacht:'Somebody was on holiday.'};
-async function judged(){const own=S.threats&&S.threats.length,list=own?S.threats:['c_medidrone','c_pickuptruck'],civ=Object.keys(CIV).filter(k=>list.includes(k)),mil=list.filter(k=>k[0]==='m'),one=list.length===1;
+/* Whoever is found instead follows a simple rule that sounds sensible. Every rule also catches something harmless; the first one listed is the one that is explained. */
+const RULES=[['every drone',['m_reaperdrone','c_medidrone','m_drone']],
+ ['everything that flies',['m_attackheli','c_boeing','m_reaperdrone','m_drone','c_medidrone']],
+ ['everything without a driver',['m_robodog','c_cuterobodog','m_reaperdrone','m_drone','c_medidrone']]];
+async function judged(){const own=S.threats&&S.threats.length;if(!own&&S.rule==null){S.rule=Math.random()*RULES.length|0;mem.set(KEY,JSON.stringify(S));}
+  const[rule,theirs]=RULES[S.rule||0],list=own?S.threats:theirs,civ=own?Object.keys(CIV).filter(k=>list.includes(k)):list.filter(k=>CIV[k]),mil=list.filter(k=>k[0]==='m'),one=list.length===1;
   clear();drone(.22,8);const p=el('div','pick'),T={},add=(k,i)=>{const t=T[k]=el('i');t.style.backgroundImage=url(VEHICLES.find(v=>v[0]===k)[1]);t.style.animationDelay=i*.1+'s';if(k==='m_robodog'&&S.pet)t.append(el('span','lab',S.pet.toUpperCase().slice(0,12)+' 01'));p.append(t);};
   if(!S.threats){cap(`You refused to say what a threat is. It took ${took('threat')} to find someone who would.`);await wait(4800);clear();}
   p.classList.toggle('few',list.length<5);list.forEach(add);stage.append(p);
-  cap(own?(one?'You marked this as a threat.':'You marked these as threats.'):S.threats?'You saw no threat. Someone else marked these.':'They marked these.');await wait(3000);
+  cap(own?(one?'You marked this as a threat.':'You marked these as threats.'):S.threats?`You saw no threat. Someone else marked ${rule}.`:`They marked ${rule}.`);await wait(own?3000:4200);
   if(civ.length){for(const k in T)T[k].classList.toggle('dim',k!==civ[0]);cap(CIV[civ[0]]);await wait(2800);cap('');for(const k of civ){T[k].classList.remove('dim');T[k].classList.add('gone');tick();await wait(320);}await wait(900);for(const k in T)T[k].classList.remove('dim');}
-  if(!own)return;
   if(mil.length)cap(civ.length?(mil.length===1?'The other one is here to protect you.':'The others are here to protect you.'):one?'It is here to protect you.':'They are here to protect you.');
   else{p.innerHTML='';p.classList.remove('few');VEHICLES.filter(v=>v[0][0]==='m').forEach((v,i)=>add(v[0],i));cap('You did not mark these. They are here to protect you.');}
-  await wait(3400);}
+  await wait(3400);if(!own){cap('On the other side, they are told the same.');await wait(4200);}}
 async function someone(){
   if(S.loved){clear();drone(.34,3);cap('You told us who loves you.');await wait(3000);clear();stage.append(el('div','big',S.loved));await wait(600);
     if(CLIPS.name||CLIPS.loved){await say('Operator');CLIPS.name?await playClip('name'):await say(S.name);await say('Known contact');CLIPS.loved?await playClip('loved'):await say(S.loved);}
