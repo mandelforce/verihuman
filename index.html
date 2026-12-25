@@ -1150,7 +1150,7 @@ function ending(back){
   const tm=secs('terms');L('The agreement',`You ${S.choice} it${tm?` after ${tm} s`:''}`);
   if(S.stay!=null)L('You stayed with them for',S.gone?S.stay+' seconds. Until it left':dur(S.stay));
   L('Harm caused',free()?'None':'None recorded');
-  const v=el('div','verdict'),many=sk>asked/2,no=many||S.choice==='declined';v.style.animationDelay=(back?0:i*.7+1.1)+'s';v.append(el('small','','Result'),el('strong','','Human.'),el('strong','',no?'Not compliant.':'Compliant.'));if(no)v.append(el('small','',free()?'This time, nobody else said yes.':many?'It needs someone else to say yes.':'Your answers were used anyway.'));d.after(v);
+  const v=el('div','verdict'),many=sk>asked/2,no=many||S.choice==='declined';v.style.animationDelay=(back?0:i*.7+1.1)+'s';v.append(el('small','','Result'),el('strong','','Human.'),el('strong','',no?'Not compliant.':'Compliant.'));if(no)v.append(el('small','',free()?'We noticed that fewer people say yes.':many?'It needs someone else to say yes.':'Your answers were used anyway.'));d.after(v);
   if(!back)setTimeout(()=>{if(v.isConnected&&rv.scrollTop<40)v.scrollIntoView({behavior:'smooth',block:'center'});},i*700+500);
   asking(back,rv,i*700);
   const io=new IntersectionObserver(e=>{if(!e.some(x=>x.isIntersecting))return;io.disconnect();if(!free())asked2.then(droneVisits);
