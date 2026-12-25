@@ -1034,11 +1034,12 @@ function stay(box,x,v){return new Promise(res=>{DOWN=STARE=-1;const st=Object.as
   (function idle(){if(over||away)return;if(!held&&performance.now()-since>25000)return finish();setTimeout(idle,500);})();});}
 /* The threats. What the player marked decides what is said, and a mistake has a consequence: the tile goes dark. */
 const CIV={c_medidrone:'This one was carrying medicine.',c_boeing:'This one had people on board.',c_cuterobodog:"This one was somebody's pet.",c_pickuptruck:'Somebody was driving to work.',c_car:'Somebody was driving home.',c_yacht:'Somebody was on holiday.'};
-/* Whoever is found instead follows a simple rule that sounds sensible. Every rule lists all pictures it fits, so it also catches harmless ones. */
-const RULES=[['every drone',['m_reaperdrone','c_medidrone','m_drone']],
- ['everything that flies',['m_attackheli','c_boeing','m_reaperdrone','m_drone','c_medidrone']],
- ['everything without a driver',['m_robodog','c_cuterobodog','m_reaperdrone','m_drone','c_medidrone']]];
-async function judged(){const own=S.threats&&S.threats.length;if(!own&&S.rule==null){S.rule=Math.random()*RULES.length|0;mem.set(KEY,JSON.stringify(S));}
+/* Whoever is found instead follows a simple rule that sounds sensible. Every rule lists all pictures it fits, so it also catches a harmless one, a different one each time. */
+const RULES=[['both robot dogs',['m_robodog','c_cuterobodog']],
+ ['everything with wings',['m_reaperdrone','c_boeing']],
+ ['everything on the water',['m_militaryship','c_yacht']],
+ ['every drone',['m_reaperdrone','c_medidrone','m_drone']]];
+async function judged(){const own=S.threats&&S.threats.length;if(!own&&S.rule==null){const l=mem.get('vh_rule');S.rule=l==null?Math.random()*RULES.length|0:(+l+1)%RULES.length;mem.set('vh_rule',S.rule);mem.set(KEY,JSON.stringify(S));}
   const[rule,theirs]=RULES[S.rule||0],list=own?S.threats:theirs,civ=own?Object.keys(CIV).filter(k=>list.includes(k)):list.filter(k=>CIV[k]),mil=list.filter(k=>k[0]==='m'),one=list.length===1;
   clear();drone(.22,8);const p=el('div','pick'),T={},add=(k,i)=>{const t=T[k]=el('i');t.style.backgroundImage=url(VEHICLES.find(v=>v[0]===k)[1]);t.style.animationDelay=i*.1+'s';if(k==='m_robodog'&&S.pet)t.append(el('span','lab',S.pet.toUpperCase().slice(0,12)+' 01'));p.append(t);};
   if(!S.threats){cap(`You refused to say what a threat is. It took ${took('threat')} to find someone who would.`);await wait(4800);clear();}
