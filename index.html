@@ -1034,7 +1034,7 @@ function stay(box,x,v){return new Promise(res=>{DOWN=STARE=-1;const st=Object.as
   (function idle(){if(over||away)return;if(!held&&performance.now()-since>25000)return finish();setTimeout(idle,500);})();});}
 /* The threats. What the player marked decides what is said, and a mistake has a consequence: the tile goes dark. */
 const CIV={c_medidrone:'This one was carrying medicine.',c_boeing:'This one had people on board.',c_cuterobodog:"This one was somebody's pet.",c_pickuptruck:'Somebody was driving to work.',c_car:'Somebody was driving home.',c_yacht:'Somebody was on holiday.'};
-/* Whoever is found instead follows a simple rule that sounds sensible. Every rule also catches something harmless; the first one listed is the one that is explained. */
+/* Whoever is found instead follows a simple rule that sounds sensible. Every rule lists all pictures it fits, so it also catches harmless ones. */
 const RULES=[['every drone',['m_reaperdrone','c_medidrone','m_drone']],
  ['everything that flies',['m_attackheli','c_boeing','m_reaperdrone','m_drone','c_medidrone']],
  ['everything without a driver',['m_robodog','c_cuterobodog','m_reaperdrone','m_drone','c_medidrone']]];
@@ -1044,8 +1044,10 @@ async function judged(){const own=S.threats&&S.threats.length;if(!own&&S.rule==n
   if(!S.threats){cap(`You refused to say what a threat is. It took ${took('threat')} to find someone who would.`);await wait(4800);clear();}
   p.classList.toggle('few',list.length<5);list.forEach(add);stage.append(p);
   cap(own?(one?'You marked this as a threat.':'You marked these as threats.'):S.threats?`You saw no threat. Someone else marked ${rule}.`:`They marked ${rule}.`);await wait(own?3000:4200);
-  if(civ.length){for(const k in T)T[k].classList.toggle('dim',k!==civ[0]);cap(CIV[civ[0]]);await wait(2800);cap('');for(const k of civ){T[k].classList.remove('dim');T[k].classList.add('gone');tick();await wait(320);}await wait(900);for(const k in T)T[k].classList.remove('dim');}
-  if(mil.length)cap(civ.length?(mil.length===1?'The other one is here to protect you.':'The others are here to protect you.'):one?'It is here to protect you.':'They are here to protect you.');
+  // one at a time: each sentence is only true for the picture that is lit, and only that picture goes dark
+  if(civ.length){for(const[n,k]of civ.entries()){for(const j in T)T[j].classList.toggle('dim',j!==k&&!T[j].classList.contains('gone'));cap(CIV[k]);await wait(n?2300:2800);cap('');T[k].classList.add('gone');tick();await wait(700);}
+    for(const k in T)T[k].classList.remove('dim');await wait(500);}
+  if(mil.length)cap(civ.length?(mil.length===1?(civ.length>1?'The last one':'The other one')+' is here to protect you.':'The others are here to protect you.'):one?'It is here to protect you.':'They are here to protect you.');
   else{p.innerHTML='';p.classList.remove('few');VEHICLES.filter(v=>v[0][0]==='m').forEach((v,i)=>add(v[0],i));cap('You did not mark these. They are here to protect you.');}
   await wait(3400);if(!own){cap('On the other side, they are told the same.');await wait(4200);}}
 async function someone(){
