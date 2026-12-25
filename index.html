@@ -941,14 +941,28 @@ function terms(){return new Promise(()=>{
   $('#ov').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{tick();S.choice=b.dataset.c;S.times.push({k:'terms',ms:performance.now()-t0});after();});});}
 
 // ───────── both choices arrive at the same place ─────────
+/* Declining has a price. Someone else still said yes, only too late to help. Marta stops using emojis and the office goes quiet around you. */
+async function letDown(){
+  if(due>now())due=now(); // they were moved up the agenda: the bar must not promise more time
+  clocks();
+  for(const[t,pause,room]of[
+    ['Are you there? It still says locked.',4200],
+    ['Now it says you declined. Was that a mistake?',5600,2],
+    ['I had to show them the old draft. The numbers were wrong.',5200],
+    ['Jonas did the check for you in the end. They had already left.',5200,1],
+    ['I told them I could count on you.',6000],
+    ["It didn't go well. The boss wants to talk to you.",5200,0]]){
+    if(room!=null)office(room,4);reply(t,{ms:room===0?30000:8500});await wait(pause);}
+  toast('Calendar','New meeting: "A quick word". Today, in 10 minutes. With your boss and Human Resources.',{color:'#5d6875',ms:30000});await wait(5600);
+}
 async function after(){
   office(3,2);
   $('#ov').hidden=true;const yes=S.choice==='accepted';vault(yes?'open':'declined');if(yes)good();
   S.finished=Date.now();mem.set(KEY,JSON.stringify(S));
-  // the work was never needed, whichever way it went
+  // whoever accepts learns that the work was never needed. Whoever declines is blamed for it.
   const late=now()>=due;await wait(2600);
   if(!yes&&free()){reply('No worries, we did the call without it.',{ms:7000});await wait(5200);reply('Honestly, nobody needed it 😅',{ms:6000});await wait(4200);}
-  else if(!yes){reply('Never mind, Jonas did the check for you. All sorted!',{ms:7000});await wait(5200);reply("You're both lifesavers ❤️",{ms:6000});await wait(4200);}
+  else if(!yes)await letDown();
   else if(late){reply("Oh, thank you! We're already past that item though.",{ms:6500});await wait(4600);reply('We went with the old draft. Nobody noticed.',{ms:7500});await wait(5400);}
   else{reply("Got it!! You're a lifesaver ❤️",{ms:6500});await wait(5600);reply('Oh no, Jonas had already sent it this morning 🙈 Thanks anyway!',{ms:7500});await wait(5400);}
   toast('VeriHuman','Your receipt is ready. Tap to open.',{color:'#0a0d11',click:reveal});
